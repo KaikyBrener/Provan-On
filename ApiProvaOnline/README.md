@@ -15,7 +15,7 @@ ApiProvaOnline/
 │   │   ├── Requests/           # DTOs de entrada (LoginRequest, etc.)
 │   │   └── Responses/          # DTOs de saída (ApiResponse<T>)
 │   ├── Interfaces/             # Contratos (IRepository, IUnitOfWork, etc.)
-│   ├── Mappings/               # Perfis do AutoMapper
+│   ├── Mappings/               # Mapeamento manual entidade → DTO
 │   ├── Services/               # Lógica de negócio
 │   └── Validators/             # FluentValidation validators
 ├── Controllers/                # Endpoints da API
@@ -42,7 +42,6 @@ ApiProvaOnline/
 | JWT Bearer                | 8.0.11   | Autenticação via tokens        |
 | Serilog                   | 10.x     | Logging estruturado            |
 | FluentValidation          | 11.x     | Validação de modelos           |
-| AutoMapper                | 16.x     | Mapeamento Entity ↔ DTO       |
 | Swagger / Swashbuckle     | —        | Documentação de API            |
 | xUnit + Moq               | —        | Testes unitários               |
 
