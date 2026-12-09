@@ -1,4 +1,5 @@
 using ApiProvaOnline.Models;
+using ApiProvaOnline.Application.DTOs.Requests;
 using ApiProvaOnline.Application.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
@@ -39,10 +40,18 @@ namespace ApiProvaOnline.Controllers
 
         [HttpPost]
         [Authorize(Roles = "admin,professor")]
-        public async Task<IActionResult> CadastrarPergunta([FromBody] Pergunta pergunta)
+        public async Task<IActionResult> CadastrarPergunta([FromBody] PerguntaRequest request)
         {
-            var erro = await ValidarPosseDaProvaAsync(pergunta.IdProva);
+            var erro = await ValidarPosseDaProvaAsync(request.IdProva);
             if (erro != null) return erro;
+
+            var pergunta = new Pergunta
+            {
+                Titulo = request.Titulo,
+                Descricao = request.Descricao,
+                Pontuacao = request.Pontuacao,
+                IdProva = request.IdProva
+            };
 
             await _service.CadastrarPerguntaAsync(pergunta);
             return Created("", pergunta);
@@ -111,7 +120,7 @@ namespace ApiProvaOnline.Controllers
 
         [HttpPut("{id}")]
         [Authorize(Roles = "admin,professor")]
-        public async Task<IActionResult> AtualizarPergunta(int id, [FromBody] Pergunta pergunta)
+        public async Task<IActionResult> AtualizarPergunta(int id, [FromBody] PerguntaRequest request)
         {
             var existente = await _service.BuscarPerguntaAsync(id);
             if (existente == null) return NotFound();
@@ -119,17 +128,24 @@ namespace ApiProvaOnline.Controllers
             var erro = await ValidarPosseDaProvaAsync(existente.IdProva);
             if (erro != null) return erro;
 
-            if (User.IsInRole("professor") && pergunta.IdProva != existente.IdProva)
+            if (User.IsInRole("professor") && request.IdProva != existente.IdProva)
             {
-                var erroNovaProva = await ValidarPosseDaProvaAsync(pergunta.IdProva);
+                var erroNovaProva = await ValidarPosseDaProvaAsync(request.IdProva);
                 if (erroNovaProva != null) return erroNovaProva;
             }
 
-            pergunta.Id = id;
+            var pergunta = new Pergunta
+            {
+                Id = id,
+                Titulo = request.Titulo,
+                Descricao = request.Descricao,
+                Pontuacao = request.Pontuacao,
+                IdProva = request.IdProva
+            };
             var result = await _service.AtualizarPerguntaAsync(pergunta);
             if (!result) return NotFound();
 
-            return Ok(pergunta);
+            return Ok(existente);
         }
     }
 }

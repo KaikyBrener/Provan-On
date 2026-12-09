@@ -50,7 +50,6 @@ namespace ApiProvaOnline.Application.Services
 
             existente.Nome = aluno.Nome;
             existente.DataNascimento = aluno.DataNascimento;
-            existente.DataHoraRegistro = aluno.DataHoraRegistro;
             existente.IdProva = aluno.IdProva;
 
             _repository.Update(existente);

@@ -10,7 +10,7 @@ namespace ApiProvaOnline.Application.Validators
             RuleFor(x => x.Nome)
                 .NotEmpty().WithMessage("O nome é obrigatório.")
                 .MinimumLength(2).WithMessage("O nome deve ter no mínimo 2 caracteres.")
-                .MaximumLength(150).WithMessage("O nome deve ter no máximo 150 caracteres.");
+                .MaximumLength(100).WithMessage("O nome deve ter no máximo 100 caracteres.");
 
             RuleFor(x => x.DataNascimento)
                 .NotEmpty().WithMessage("A data de nascimento é obrigatória.")

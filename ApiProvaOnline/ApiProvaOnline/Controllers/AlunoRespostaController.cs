@@ -1,4 +1,5 @@
 using ApiProvaOnline.Models;
+using ApiProvaOnline.Application.DTOs.Requests;
 using ApiProvaOnline.Application.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
@@ -19,14 +20,21 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpPost("CadastrarAlunoResposta")]
-        public async Task<IActionResult> CadastrarAlunoResposta([FromBody] AlunoResposta alunoResposta)
+        public async Task<IActionResult> CadastrarAlunoResposta([FromBody] CadastrarRespostaDiscursivaRequest request)
         {
             if (!int.TryParse(User.FindFirstValue("AlunoId"), out var tokenAlunoId) ||
                 !int.TryParse(User.FindFirstValue("ProvaId"), out var tokenProvaId))
                 return Unauthorized(new { message = "Token de aluno inválido ou ausente." });
 
-            if (tokenAlunoId != alunoResposta.IdAluno)
+            if (tokenAlunoId != request.IdAluno)
                 return Forbid();
+
+            var alunoResposta = new AlunoResposta
+            {
+                IdAluno = tokenAlunoId,
+                IdPergunta = request.IdPergunta,
+                Resposta = request.Resposta
+            };
 
             var jaRespondeu = await _service.ExisteRespostaAsync(alunoResposta.IdAluno, alunoResposta.IdPergunta);
             if (jaRespondeu)
@@ -41,7 +49,7 @@ namespace ApiProvaOnline.Controllers
                 return Conflict(new { message = ex.Message });
             }
 
-            return Ok(alunoResposta);
+            return Ok(new { ok = true });
         }
 
         [HttpDelete("RemoverAlunoResposta/{id}")]
@@ -63,10 +71,9 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpPut("AtualizarAlunoResposta/{id}")]
-        public async Task<IActionResult> AtualizarAlunoResposta(int id, [FromBody] AlunoResposta alunoResposta)
+        public async Task<IActionResult> AtualizarAlunoResposta(int id, [FromBody] AtualizarPontuacaoRequest request)
         {
-            alunoResposta.Id = id;
-            bool resultado = await _service.AtualizarAlunoRespostaAsync(alunoResposta);
+            bool resultado = await _service.AtualizarPontuacaoAsync(id, request.PontuacaoFinal);
             if (resultado)
                 return Ok(resultado);
             else

@@ -57,9 +57,8 @@ namespace ApiProvaOnline.Application.Services
             existente.Titulo = prova.Titulo;
             existente.DataHoraInicio = prova.DataHoraInicio;
             existente.DataHoraFim = prova.DataHoraFim;
-            existente.DataHoraRegistro = prova.DataHoraRegistro;
-            existente.Codigo = prova.Codigo;
             existente.IdProfessor = prova.IdProfessor;
+            // Código de acesso e data de registro não mudam na edição.
 
             _repository.Update(existente);
             await _unitOfWork.CommitAsync();

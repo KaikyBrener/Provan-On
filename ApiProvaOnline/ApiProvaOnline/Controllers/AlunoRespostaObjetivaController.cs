@@ -145,7 +145,7 @@ namespace ApiProvaOnline.Controllers
         [HttpPut("AtualizarAlunoRespostaObjetiva/{id}")]
         [Authorize(Roles = "admin,professor")]
         public async Task<IActionResult> AtualizarAlunoRespostaObjetiva(
-            int id, [FromBody] AlunoRespostaObjetiva alunoRespostaObjetiva)
+            int id, [FromBody] AtualizarPontuacaoRequest request)
         {
             var existente = await _service.BuscarAlunoRespostaObjetivaAsync(id);
             if (existente == null) return NotFound();
@@ -153,9 +153,8 @@ namespace ApiProvaOnline.Controllers
             var erro = await ValidarPosseDaRespostaAsync(existente);
             if (erro != null) return erro;
 
-            alunoRespostaObjetiva.Id = id;
-            await _service.AtualizarAlunoRespostaObjetivaAsync(alunoRespostaObjetiva);
-            return Ok(alunoRespostaObjetiva);
+            await _service.AtualizarPontuacaoAsync(id, request.PontuacaoFinal);
+            return Ok(new { ok = true });
         }
 
         [HttpPost("CorrigirProva")]

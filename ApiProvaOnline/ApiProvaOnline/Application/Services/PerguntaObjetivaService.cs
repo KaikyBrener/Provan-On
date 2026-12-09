@@ -60,7 +60,6 @@ namespace ApiProvaOnline.Application.Services
             existente.OpcaoD = perguntaObjetiva.OpcaoD;
             existente.OpcaoCorreta = perguntaObjetiva.OpcaoCorreta;
             existente.Pontuacao = perguntaObjetiva.Pontuacao;
-            existente.DataHoraRegistro = perguntaObjetiva.DataHoraRegistro;
             existente.IdProva = perguntaObjetiva.IdProva;
 
             _repository.Update(existente);

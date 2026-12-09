@@ -55,7 +55,6 @@ namespace ApiProvaOnline.Application.Services
             existente.Titulo = pergunta.Titulo;
             existente.Descricao = pergunta.Descricao;
             existente.Pontuacao = pergunta.Pontuacao;
-            existente.DataHoraRegistro = pergunta.DataHoraRegistro;
             existente.IdProva = pergunta.IdProva;
 
             _repository.Update(existente);

@@ -31,10 +31,15 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> CadastrarProva([FromBody] Prova prova)
+        public async Task<IActionResult> CadastrarProva([FromBody] ProvaRequest request)
         {
-            if (prova.DataHoraInicio >= prova.DataHoraFim)
-                return BadRequest(new { message = "A data/hora de início deve ser anterior à data/hora de fim." });
+            var prova = new Prova
+            {
+                Titulo = request.Titulo,
+                DataHoraInicio = request.DataHoraInicio,
+                DataHoraFim = request.DataHoraFim,
+                IdProfessor = request.IdProfessor
+            };
 
             // Professor só pode criar prova para si mesmo
             if (User.IsInRole("professor"))
@@ -42,6 +47,10 @@ namespace ApiProvaOnline.Controllers
                 if (!int.TryParse(User.FindFirstValue("Id"), out var profId))
                     return Unauthorized();
                 prova.IdProfessor = profId;
+            }
+            else if (prova.IdProfessor <= 0)
+            {
+                return BadRequest(new { message = "Informe o professor da prova." });
             }
 
             await _service.CadastrarProvaAsync(prova);
@@ -91,26 +100,32 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> AtualizarProva(int id, [FromBody] Prova prova)
+        public async Task<IActionResult> AtualizarProva(int id, [FromBody] ProvaRequest request)
         {
-            prova.Id = id;
+            var existente = await _service.BuscarProvaAsync(id);
+            if (existente == null) return NotFound();
 
-            if (prova.DataHoraInicio >= prova.DataHoraFim)
-                return BadRequest(new { message = "A data/hora de início deve ser anterior à data/hora de fim." });
-
+            var idProfessor = request.IdProfessor > 0 ? request.IdProfessor : existente.IdProfessor;
             if (User.IsInRole("professor"))
             {
-                var existente = await _service.BuscarProvaAsync(id);
-                if (existente == null) return NotFound();
                 if (!int.TryParse(User.FindFirstValue("Id"), out var professorId) || existente.IdProfessor != professorId)
                     return Forbid();
-                prova.IdProfessor = professorId; // Não permite trocar o professor dono
+                idProfessor = professorId; // Não permite trocar o professor dono
             }
+
+            var prova = new Prova
+            {
+                Id = id,
+                Titulo = request.Titulo,
+                DataHoraInicio = request.DataHoraInicio,
+                DataHoraFim = request.DataHoraFim,
+                IdProfessor = idProfessor
+            };
 
             var result = await _service.AtualizarProvaAsync(prova);
             if (!result) return NotFound();
-            var dto = prova.ToDto();
-            return Ok(dto);
+            var atualizada = await _service.BuscarProvaAsync(id);
+            return Ok(atualizada!.ToDto());
         }
 
         [HttpGet("Professor/{professorId}")]

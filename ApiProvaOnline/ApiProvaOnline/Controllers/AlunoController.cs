@@ -1,4 +1,5 @@
 using ApiProvaOnline.Models;
+using ApiProvaOnline.Application.DTOs.Requests;
 using ApiProvaOnline.Application.DTOs;
 using ApiProvaOnline.Application.DTOs.Responses;
 using ApiProvaOnline.Application.Services;
@@ -41,10 +42,20 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> CadastrarAluno([FromBody] Aluno aluno)
+        public async Task<IActionResult> CadastrarAluno([FromBody] AlunoRequest request)
         {
-            var erro = await ValidarPosseDaProvaAsync(aluno.IdProva);
+            if (request.IdProva is not > 0)
+                return BadRequest(new { message = "A prova é obrigatória." });
+
+            var erro = await ValidarPosseDaProvaAsync(request.IdProva.Value);
             if (erro != null) return erro;
+
+            var aluno = new Aluno
+            {
+                Nome = request.Nome,
+                DataNascimento = request.DataNascimento.Date,
+                IdProva = request.IdProva.Value
+            };
 
             await _service.CadastrarAlunoAsync(aluno);
             var dto = aluno.ToDto();
@@ -91,7 +102,7 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> AtualizarAluno(int id, [FromBody] Aluno aluno)
+        public async Task<IActionResult> AtualizarAluno(int id, [FromBody] AlunoRequest request)
         {
             var existente = await _service.BuscarAlunoAsync(id);
             if (existente == null) return NotFound();
@@ -99,18 +110,24 @@ namespace ApiProvaOnline.Controllers
             var erro = await ValidarPosseDaProvaAsync(existente.IdProva);
             if (erro != null) return erro;
 
-            if (User.IsInRole("professor") && aluno.IdProva != existente.IdProva)
+            var idProva = request.IdProva ?? existente.IdProva;
+            if (User.IsInRole("professor") && idProva != existente.IdProva)
             {
-                var erroNovaProva = await ValidarPosseDaProvaAsync(aluno.IdProva);
+                var erroNovaProva = await ValidarPosseDaProvaAsync(idProva);
                 if (erroNovaProva != null) return erroNovaProva;
             }
 
-            aluno.Id = id;
+            var aluno = new Aluno
+            {
+                Id = id,
+                Nome = request.Nome,
+                DataNascimento = request.DataNascimento.Date,
+                IdProva = idProva
+            };
             var result = await _service.AtualizarAlunoAsync(aluno);
             if (!result) return NotFound();
 
-            var dto = aluno.ToDto();
-            return Ok(dto);
+            return Ok(existente.ToDto());
         }
 
         [HttpGet("{id}/Historico")]
