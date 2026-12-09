@@ -196,6 +196,9 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
+// Em Development: aplica as migrations e cria o primeiro administrador.
+DevelopmentSeeder.Executar(app);
+
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
