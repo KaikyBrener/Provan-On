@@ -147,7 +147,7 @@ export default function ProfessorDashboard() {
                 <div key={prova.id} className="flex items-center justify-between p-3 rounded-lg border border-border hover:border-primary/30 transition-colors">
                   <div>
                     <h4 className="text-sm font-bold text-text-main line-clamp-1">{prova.titulo}</h4>
-                    <p className="text-xs text-text-muted mt-0.5">{prova.codigoAcesso || 'Sem código'}</p>
+                    <p className="text-xs text-text-muted mt-0.5">{prova.codigo || 'Sem código'}</p>
                   </div>
                   <span className={`px-2.5 py-1 text-[10px] font-bold rounded-full ${prova.ativa !== false ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'}`}>
                     {prova.ativa !== false ? 'Ativa' : 'Inativa'}

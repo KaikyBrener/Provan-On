@@ -3,7 +3,6 @@ import { api } from '@/lib/axios';
 export interface Prova {
   id: number;
   titulo: string;
-  codigoAcesso?: string;
   codigo?: string;
   idProfessor: number;
   dataHoraInicio?: string;

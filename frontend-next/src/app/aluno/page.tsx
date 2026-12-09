@@ -21,20 +21,25 @@ export default function AcessoProvaPage() {
   const router = useRouter();
   const [errorMsg, setErrorMsg] = useState("");
 
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    formState: { errors },
+  } = useForm<AcessoFormValues>({
+    resolver: zodResolver(acessoSchema),
+  });
+
   useEffect(() => {
     // Limpar sessão anterior
     sessionStorage.removeItem("alunoId");
     sessionStorage.removeItem("provaId");
     sessionStorage.removeItem("alunoToken");
-  }, []);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<AcessoFormValues>({
-    resolver: zodResolver(acessoSchema),
-  });
+    // Link copiado pelo professor: /aluno?codigo=XXXXXX
+    const codigo = new URLSearchParams(window.location.search).get("codigo");
+    if (codigo) setValue("codigoProva", codigo.toUpperCase());
+  }, [setValue]);
 
   const mutation = useMutation({
     mutationFn: (data: AcessoFormValues) => provaService.entrar(data),
