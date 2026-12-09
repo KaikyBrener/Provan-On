@@ -80,7 +80,9 @@ namespace ApiProvaOnline.Controllers
                 return Conflict(new { message = ex.Message });
             }
 
-            return Ok(alunoRespostaObjetiva);
+            // Não devolve a entidade: ela carrega a pontuação e, pelo fixup do EF,
+            // pode trazer a pergunta com a alternativa correta.
+            return Ok(new { ok = true });
         }
 
         private async Task<IActionResult?> ValidarPosseDaProvaAsync(int provaId)
