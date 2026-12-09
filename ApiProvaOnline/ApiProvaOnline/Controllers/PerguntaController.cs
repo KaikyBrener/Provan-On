@@ -22,7 +22,7 @@ namespace ApiProvaOnline.Controllers
             catch (Exception ex)
             {
 
-                return BadRequest("Erro inesperado: " + ex);
+                return BadRequest("Erro inesperado: " + ex.Message);
             }
 
         }
@@ -53,7 +53,7 @@ namespace ApiProvaOnline.Controllers
             catch (Exception ex)
             {
 
-                return BadRequest("Erro inesperado: " + ex);
+                return BadRequest("Erro inesperado: " + ex.Message);
 
             }
         
@@ -74,7 +74,7 @@ namespace ApiProvaOnline.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest("Erro inesperado: " + ex);
+                return BadRequest("Erro inesperado: " + ex.Message);
             }
        
         }
@@ -93,7 +93,7 @@ namespace ApiProvaOnline.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest("Erro inesperado: " + ex);
+                return BadRequest("Erro inesperado: " + ex.Message);
             }
     
         
@@ -113,7 +113,7 @@ namespace ApiProvaOnline.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest("Erro inesperado: " + ex);
+                return BadRequest("Erro inesperado: " + ex.Message);
             }
         }
     }
