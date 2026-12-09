@@ -29,7 +29,13 @@ const questaoSchema = z.object({
 
 const provaFormSchema = z.object({
   titulo: z.string().min(1, "O título da prova é obrigatório"),
+  // Valores do <input type="datetime-local">, no fuso do navegador.
+  dataHoraInicio: z.string().min(1, "Informe quando a prova começa"),
+  dataHoraFim: z.string().min(1, "Informe quando a prova termina"),
   questoes: z.array(questaoSchema).min(1, "Adicione pelo menos uma questão")
+}).refine((d) => !d.dataHoraInicio || !d.dataHoraFim || new Date(d.dataHoraFim) > new Date(d.dataHoraInicio), {
+  message: "O fim deve ser depois do início",
+  path: ["dataHoraFim"],
 });
 
 type ProvaFormValues = z.infer<typeof provaFormSchema>;
@@ -43,6 +49,8 @@ export default function CadastrarProvaPage() {
     resolver: zodResolver(provaFormSchema),
     defaultValues: {
       titulo: "",
+      dataHoraInicio: "",
+      dataHoraFim: "",
       questoes: []
     }
   });
@@ -59,8 +67,11 @@ export default function CadastrarProvaPage() {
       if (!user) throw new Error("Usuário não autenticado");
       
       // 1. Criar Prova
+      // toISOString() envia em UTC (com "Z"); a API grava e compara em UTC.
       const prova = await provaService.criar({
         titulo: data.titulo,
+        dataHoraInicio: new Date(data.dataHoraInicio).toISOString(),
+        dataHoraFim: new Date(data.dataHoraFim).toISOString(),
         idProfessor: user.id
       });
 
@@ -140,6 +151,29 @@ export default function CadastrarProvaPage() {
               className={`w-full px-4 py-2 bg-background border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 ${errors.titulo ? 'border-red-400 focus:border-red-500' : 'border-border focus:border-primary'}`}
             />
             {errors.titulo && <p className="mt-1 text-xs text-red-500">{errors.titulo.message}</p>}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+            <div>
+              <label htmlFor="dataHoraInicio" className="block text-sm font-medium text-text-main mb-1.5">Início</label>
+              <input
+                id="dataHoraInicio"
+                type="datetime-local"
+                {...register("dataHoraInicio")}
+                className={`w-full px-4 py-2 bg-background border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 ${errors.dataHoraInicio ? 'border-red-400 focus:border-red-500' : 'border-border focus:border-primary'}`}
+              />
+              {errors.dataHoraInicio && <p className="mt-1 text-xs text-red-500">{errors.dataHoraInicio.message}</p>}
+            </div>
+            <div>
+              <label htmlFor="dataHoraFim" className="block text-sm font-medium text-text-main mb-1.5">Fim</label>
+              <input
+                id="dataHoraFim"
+                type="datetime-local"
+                {...register("dataHoraFim")}
+                className={`w-full px-4 py-2 bg-background border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 ${errors.dataHoraFim ? 'border-red-400 focus:border-red-500' : 'border-border focus:border-primary'}`}
+              />
+              {errors.dataHoraFim && <p className="mt-1 text-xs text-red-500">{errors.dataHoraFim.message}</p>}
+            </div>
           </div>
         </div>
 
