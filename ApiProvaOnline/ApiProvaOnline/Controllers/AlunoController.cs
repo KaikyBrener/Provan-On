@@ -2,6 +2,7 @@ using ApiProvaOnline.Models;
 using ApiProvaOnline.Application.DTOs;
 using ApiProvaOnline.Application.DTOs.Responses;
 using ApiProvaOnline.Application.Services;
+using ApiProvaOnline.Application.Mappings;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
@@ -15,13 +16,11 @@ namespace ApiProvaOnline.Controllers
     {
         private readonly AlunoService _service;
         private readonly ProvaService _provaService;
-        private readonly AutoMapper.IMapper _mapper;
 
-        public AlunoController(AlunoService service, ProvaService provaService, AutoMapper.IMapper mapper)
+        public AlunoController(AlunoService service, ProvaService provaService)
         {
             _service = service;
             _provaService = provaService;
-            _mapper = mapper;
         }
 
         private async Task<IActionResult?> ValidarPosseDaProvaAsync(int provaId)
@@ -48,7 +47,7 @@ namespace ApiProvaOnline.Controllers
             if (erro != null) return erro;
 
             await _service.CadastrarAlunoAsync(aluno);
-            var dto = _mapper.Map<AlunoDTO>(aluno);
+            var dto = aluno.ToDto();
             return Created("", dto);
         }
 
@@ -78,7 +77,7 @@ namespace ApiProvaOnline.Controllers
             var erro = await ValidarPosseDaProvaAsync(aluno.IdProva);
             if (erro != null) return erro;
 
-            var dto = _mapper.Map<AlunoDTO>(aluno);
+            var dto = aluno.ToDto();
             return Ok(dto);
         }
 
@@ -87,7 +86,7 @@ namespace ApiProvaOnline.Controllers
         public async Task<IActionResult> ListarAlunos()
         {
             var alunos = await _service.ListarAlunoAsync();
-            var dtos = _mapper.Map<IEnumerable<AlunoDTO>>(alunos);
+            var dtos = alunos.Select(x => x.ToDto());
             return Ok(dtos);
         }
 
@@ -110,7 +109,7 @@ namespace ApiProvaOnline.Controllers
             var result = await _service.AtualizarAlunoAsync(aluno);
             if (!result) return NotFound();
 
-            var dto = _mapper.Map<AlunoDTO>(aluno);
+            var dto = aluno.ToDto();
             return Ok(dto);
         }
 
@@ -140,7 +139,7 @@ namespace ApiProvaOnline.Controllers
             if (erro != null) return erro;
 
             var alunos = await _service.ListarPorProvaAsync(provaId);
-            var dtos = _mapper.Map<IEnumerable<AlunoDTO>>(alunos);
+            var dtos = alunos.Select(x => x.ToDto());
             return Ok(dtos);
         }
     }

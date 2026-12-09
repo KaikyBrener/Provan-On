@@ -4,6 +4,7 @@ using ApiProvaOnline.Application.DTOs.Requests;
 using ApiProvaOnline.Application.DTOs.Responses;
 using ApiProvaOnline.Infrastructure.Security;
 using Microsoft.AspNetCore.Cors;
+using ApiProvaOnline.Application.Mappings;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
@@ -20,15 +21,13 @@ namespace ApiProvaOnline.Controllers
         private readonly ProvaService _service;
         private readonly AlunoService _alunoService;
         private readonly TokenService _tokenService;
-        private readonly AutoMapper.IMapper _mapper;
 
         public ProvaController(ProvaService service, AlunoService alunoService,
-            TokenService tokenService, AutoMapper.IMapper mapper)
+            TokenService tokenService)
         {
             _service = service;
             _alunoService = alunoService;
             _tokenService = tokenService;
-            _mapper = mapper;
         }
 
         [HttpPost]
@@ -46,7 +45,7 @@ namespace ApiProvaOnline.Controllers
             }
 
             await _service.CadastrarProvaAsync(prova);
-            var dto = _mapper.Map<ProvaDTO>(prova);
+            var dto = prova.ToDto();
             return Created("", dto);
         }
 
@@ -72,7 +71,7 @@ namespace ApiProvaOnline.Controllers
         {
             var prova = await _service.BuscarProvaAsync(id);
             if (prova == null) return NotFound();
-            var dto = _mapper.Map<ProvaDTO>(prova);
+            var dto = prova.ToDto();
             
             if (!User.Identity.IsAuthenticated || User.IsInRole("aluno"))
             {
@@ -87,7 +86,7 @@ namespace ApiProvaOnline.Controllers
         public async Task<IActionResult> ListarProva()
         {
             var provas = await _service.ListarProvaAsync();
-            var dtos = _mapper.Map<IEnumerable<ProvaDTO>>(provas);
+            var dtos = provas.Select(x => x.ToDto());
             return Ok(dtos);
         }
 
@@ -110,7 +109,7 @@ namespace ApiProvaOnline.Controllers
 
             var result = await _service.AtualizarProvaAsync(prova);
             if (!result) return NotFound();
-            var dto = _mapper.Map<ProvaDTO>(prova);
+            var dto = prova.ToDto();
             return Ok(dto);
         }
 
@@ -125,7 +124,7 @@ namespace ApiProvaOnline.Controllers
             }
 
             var provas = await _service.ListarProvasProfessorAsync(professorId);
-            var dtos = _mapper.Map<IEnumerable<ProvaDTO>>(provas);
+            var dtos = provas.Select(x => x.ToDto());
             return Ok(dtos);
         }
 
@@ -134,7 +133,7 @@ namespace ApiProvaOnline.Controllers
         {
             var prova = await _service.BuscarProvaPorCodigoAsync(codigo);
             if (prova == null) return NotFound(new { message = "Código de acesso inválido." });
-            var dto = _mapper.Map<ProvaDTO>(prova);
+            var dto = prova.ToDto();
             return Ok(dto);
         }
 

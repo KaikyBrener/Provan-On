@@ -60,16 +60,9 @@ namespace ApiProvaOnline.Application.Services
             return true;
         }
 
-        public async Task<IEnumerable<ProvasProfessorDTO>> ListarProvasProfessorAsync(int professorId)
+        public async Task<IEnumerable<Prova>> ListarProvasProfessorAsync(int professorId)
         {
-            var provas = await _repository.GetByProfessorIdAsync(professorId);
-            return provas.Select(p => new ProvasProfessorDTO
-            {
-                Id = p.Id,
-                Titulo = p.Titulo,
-                DataHoraRegistro = p.DataHoraRegistro,
-                Codigo = p.Codigo
-            });
+            return await _repository.GetByProfessorIdAsync(professorId);
         }
 
         public async Task<Prova?> BuscarProvaPorCodigoAsync(string codigo)

@@ -167,8 +167,6 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
-// 7. Registrar AutoMapper
-builder.Services.AddAutoMapper(config => { }, typeof(Program).Assembly);
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>

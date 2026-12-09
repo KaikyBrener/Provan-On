@@ -1,6 +1,7 @@
 using ApiProvaOnline.Models;
 using ApiProvaOnline.Application.DTOs.Requests;
 using ApiProvaOnline.Application.Services;
+using ApiProvaOnline.Application.Mappings;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 
@@ -12,12 +13,10 @@ namespace ApiProvaOnline.Controllers
     public class ProfessorController : ControllerBase
     {
         private readonly ProfessorService _service;
-        private readonly AutoMapper.IMapper _mapper;
 
-        public ProfessorController(ProfessorService service, AutoMapper.IMapper mapper)
+        public ProfessorController(ProfessorService service)
         {
             _service = service;
-            _mapper = mapper;
         }
 
         // POST: api/Professor
@@ -25,7 +24,7 @@ namespace ApiProvaOnline.Controllers
         public async Task<IActionResult> CadastrarProfessor([FromBody] Professor professor)
         {
             await _service.CadastrarProfessorAsync(professor);
-            var dto = _mapper.Map<ApiProvaOnline.Application.DTOs.Responses.ProfessorDTO>(professor);
+            var dto = professor.ToDto();
             return Created("", dto);
         }
 
@@ -44,7 +43,7 @@ namespace ApiProvaOnline.Controllers
         {
             var professor = await _service.BuscarProfessorAsync(id);
             if (professor == null) return NotFound();
-            var dto = _mapper.Map<ApiProvaOnline.Application.DTOs.Responses.ProfessorDTO>(professor);
+            var dto = professor.ToDto();
             return Ok(dto);
         }
 
@@ -53,7 +52,7 @@ namespace ApiProvaOnline.Controllers
         public async Task<IActionResult> ListarProfessor()
         {
             var professores = await _service.ListarProfessoresAsync();
-            var dtos = _mapper.Map<IEnumerable<ApiProvaOnline.Application.DTOs.Responses.ProfessorDTO>>(professores);
+            var dtos = professores.Select(x => x.ToDto());
             return Ok(dtos);
         }
 
@@ -65,7 +64,7 @@ namespace ApiProvaOnline.Controllers
             professor.Id = id; 
             var result = await _service.AtualizarProfessorAsync(professor);
             if (!result) return NotFound();
-            var dto = _mapper.Map<ApiProvaOnline.Application.DTOs.Responses.ProfessorDTO>(professor);
+            var dto = professor.ToDto();
             return Ok(dto);
         }
     }
