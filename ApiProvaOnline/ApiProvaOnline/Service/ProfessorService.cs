@@ -167,13 +167,28 @@ namespace ApiProvaOnline.Service
         public bool AtualizarProfessor(Professor professor)
         {
 
-            string sql = $"update Professor set Nome = '{professor.Nome}' , Email = '{professor.Email}' , Senha = '{professor.Senha}' , DataHoraRegistro = '{professor.DataHoraRegistro.ToString("yyyy-MM-dd HH:mm:ss")}'  where Id = {professor.Id}";
+            // A senha só é alterada quando vem preenchida. O painel do administrador
+            // omite o campo quando ele fica vazio, e gravar '' impedia o professor de entrar.
+            bool alterarSenha = !string.IsNullOrWhiteSpace(professor.Senha);
+
+            string sql = alterarSenha
+                ? "update Professor set Nome = @nome, Email = @email, Senha = @senha, DataHoraRegistro = @dataHoraRegistro where Id = @id"
+                : "update Professor set Nome = @nome, Email = @email, DataHoraRegistro = @dataHoraRegistro where Id = @id";
 
             MySqlConnection connection = DbConnection.GetConnection();
 
             try
             {
                 MySqlCommand command = new MySqlCommand(sql, connection);
+                command.Parameters.AddWithValue("@nome", professor.Nome);
+                command.Parameters.AddWithValue("@email", professor.Email);
+                command.Parameters.AddWithValue("@dataHoraRegistro", professor.DataHoraRegistro);
+                command.Parameters.AddWithValue("@id", professor.Id);
+
+                if (alterarSenha)
+                {
+                    command.Parameters.AddWithValue("@senha", professor.Senha);
+                }
 
                 int LinhasAfetadas = command.ExecuteNonQuery();
 
