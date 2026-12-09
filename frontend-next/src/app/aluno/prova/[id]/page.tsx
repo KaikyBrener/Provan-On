@@ -108,9 +108,7 @@ export default function RealizacaoProvaPage() {
         }
       }
 
-      // 3. Corrigir (triggers the finalization/correction endpoint)
-      await alunoRespostaObjetivaService.corrigirProva({ alunoId, provaId: id });
-
+      // A nota de cada objetiva é calculada pela API quando a resposta é gravada.
       router.push(`/aluno/resultado?provaId=${id}&alunoId=${alunoId}`);
     } catch (error) {
       console.error("Erro ao enviar prova:", error);

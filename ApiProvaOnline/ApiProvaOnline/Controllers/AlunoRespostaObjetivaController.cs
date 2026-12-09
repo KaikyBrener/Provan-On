@@ -157,15 +157,16 @@ namespace ApiProvaOnline.Controllers
             return Ok(new { ok = true });
         }
 
+        /// <summary>
+        /// Recalcula a nota das objetivas de um aluno (por exemplo, depois de corrigir o gabarito).
+        /// O aluno não precisa chamar: a nota de cada resposta é calculada quando ela é gravada.
+        /// </summary>
         [HttpPost("CorrigirProva")]
+        [Authorize(Roles = "admin,professor")]
         public async Task<IActionResult> CorrigirProva(int alunoId, int provaId)
         {
-            if (!int.TryParse(User.FindFirstValue("AlunoId"), out var tokenAlunoId) ||
-                !int.TryParse(User.FindFirstValue("ProvaId"), out var tokenProvaId))
-                return Unauthorized(new { message = "Token de aluno inválido ou ausente." });
-
-            if (tokenAlunoId != alunoId || tokenProvaId != provaId)
-                return Forbid();
+            var erro = await ValidarPosseDaProvaAsync(provaId);
+            if (erro != null) return erro;
 
             await _correcaoService.CorrigirProvaAsync(alunoId, provaId);
             return Ok("Prova corrigida com sucesso.");
@@ -180,6 +181,19 @@ namespace ApiProvaOnline.Controllers
                     !int.TryParse(User.FindFirstValue("ProvaId"), out var tokenProvaId) ||
                     tokenAlunoId != alunoId || tokenProvaId != provaId)
                     return Forbid();
+
+                // Antes do fim, a nota revelaria quais alternativas estão certas,
+                // e o aluno poderia repassar isso para quem ainda está fazendo a prova.
+                var prova = await _provaService.BuscarProvaAsync(provaId);
+                if (prova == null)
+                    return NotFound(new { message = "Prova não encontrada." });
+
+                if (DateTime.UtcNow <= prova.DataHoraFim)
+                    return StatusCode(StatusCodes.Status403Forbidden, new
+                    {
+                        message = "A nota fica disponível depois que a prova encerrar.",
+                        disponivelEm = prova.DataHoraFim
+                    });
             }
             else if (User.IsInRole("professor"))
             {
