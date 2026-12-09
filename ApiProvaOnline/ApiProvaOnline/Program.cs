@@ -242,9 +242,12 @@ app.MapControllers();
 
 app.Run();
 }
-catch (Exception ex)
+// HostAbortedException é o encerramento normal do host pelo "dotnet ef" e não é falha.
+catch (Exception ex) when (ex is not HostAbortedException)
 {
     Log.Fatal(ex, "Falha crítica ao iniciar a API.");
+    // Sem isso o processo saía com código 0 e a hospedagem não percebia a falha.
+    Environment.ExitCode = 1;
 }
 finally
 {
