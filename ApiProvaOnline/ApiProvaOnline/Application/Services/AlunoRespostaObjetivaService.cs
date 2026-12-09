@@ -30,7 +30,7 @@ namespace ApiProvaOnline.Application.Services
             if (jaRespondeu)
                 throw new InvalidOperationException("O aluno já respondeu esta questão.");
 
-            alunoRespostaObjetiva.DataHorRegistro = DateTime.Now;
+            alunoRespostaObjetiva.DataHorRegistro = DateTime.UtcNow;
 
             var pergunta = await _perguntaRepository.GetByIdAsync(alunoRespostaObjetiva.IdPerguntaObjetiva);
             if (pergunta != null)

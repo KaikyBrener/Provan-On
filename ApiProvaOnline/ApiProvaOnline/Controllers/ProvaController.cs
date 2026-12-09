@@ -146,7 +146,7 @@ namespace ApiProvaOnline.Controllers
             var prova = await _service.BuscarProvaPorCodigoAsync(request.CodigoProva);
             if (prova == null) return NotFound(new { message = "Código de prova inválido." });
 
-            var agora = DateTime.Now;
+            var agora = DateTime.UtcNow;
             if (agora < prova.DataHoraInicio || agora > prova.DataHoraFim)
                 return BadRequest(new { message = "A prova não está no período de realização." });
 
@@ -160,7 +160,7 @@ namespace ApiProvaOnline.Controllers
                     Nome = request.Nome,
                     DataNascimento = request.DataNascimento,
                     IdProva = prova.Id,
-                    DataHoraRegistro = DateTime.Now
+                    DataHoraRegistro = DateTime.UtcNow
                 };
                 await _alunoService.CadastrarAlunoAsync(aluno);
             }

@@ -17,7 +17,7 @@ namespace ApiProvaOnline.Application.Services
 
         public async Task CadastrarAlunoAsync(Aluno aluno)
         {
-            aluno.DataHoraRegistro = DateTime.Now;
+            aluno.DataHoraRegistro = DateTime.UtcNow;
             await _repository.AddAsync(aluno);
             await _unitOfWork.CommitAsync();
         }

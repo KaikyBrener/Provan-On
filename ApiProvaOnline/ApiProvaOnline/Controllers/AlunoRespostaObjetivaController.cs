@@ -48,7 +48,7 @@ namespace ApiProvaOnline.Controllers
             if (prova == null)
                 return NotFound(new { message = "Prova não encontrada." });
 
-            if (DateTime.Now > prova.DataHoraFim)
+            if (DateTime.UtcNow > prova.DataHoraFim)
                 return BadRequest(new { message = "O período da prova encerrou." });
 
             var pergunta = await _perguntaObjetivaService.BuscarPerguntaObjetivaAsync(request.PerguntaObjetivaId);

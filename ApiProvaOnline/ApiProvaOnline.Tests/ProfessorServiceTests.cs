@@ -40,7 +40,7 @@ namespace ApiProvaOnline.Tests
 
             // Assert
             professor.Senha.Should().StartWith("$2a$");
-            professor.DataHoraRegistro.Should().BeCloseTo(DateTime.Now, TimeSpan.FromSeconds(5));
+            professor.DataHoraRegistro.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
             _professorRepoMock.Verify(r => r.AddAsync(professor), Times.Once);
             _unitOfWorkMock.Verify(u => u.CommitAsync(), Times.Once);
         }

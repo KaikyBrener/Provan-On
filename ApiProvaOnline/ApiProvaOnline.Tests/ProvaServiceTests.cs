@@ -39,7 +39,7 @@ namespace ApiProvaOnline.Tests
             await _service.CadastrarProvaAsync(prova);
 
             // Assert
-            prova.DataHoraRegistro.Should().BeCloseTo(DateTime.Now, TimeSpan.FromSeconds(5));
+            prova.DataHoraRegistro.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
             _provaRepoMock.Verify(r => r.AddAsync(prova), Times.Once);
             _unitOfWorkMock.Verify(u => u.CommitAsync(), Times.Once);
         }
@@ -91,7 +91,7 @@ namespace ApiProvaOnline.Tests
                 Titulo = "Prova Antiga",
                 Codigo = "OLD001",
                 IdProfessor = 1,
-                DataHoraRegistro = DateTime.Now.AddDays(-1)
+                DataHoraRegistro = DateTime.UtcNow.AddDays(-1)
             };
             var atualizada = new Prova
             {
@@ -99,7 +99,7 @@ namespace ApiProvaOnline.Tests
                 Titulo = "Prova Atualizada",
                 Codigo = "NEW001",
                 IdProfessor = 1,
-                DataHoraRegistro = DateTime.Now
+                DataHoraRegistro = DateTime.UtcNow
             };
             _provaRepoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(existente);
             _unitOfWorkMock.Setup(u => u.CommitAsync()).ReturnsAsync(1);
@@ -124,15 +124,15 @@ namespace ApiProvaOnline.Tests
                 Titulo = "Prova Teste",
                 Codigo = "TST001",
                 IdProfessor = 1,
-                DataHoraInicio = DateTime.Now.AddHours(-1),
-                DataHoraFim = DateTime.Now.AddHours(2)
+                DataHoraInicio = DateTime.UtcNow.AddHours(-1),
+                DataHoraFim = DateTime.UtcNow.AddHours(2)
             };
             _provaRepoMock.Setup(r => r.AddAsync(It.IsAny<Prova>())).Returns(Task.CompletedTask);
             _unitOfWorkMock.Setup(u => u.CommitAsync()).ReturnsAsync(1);
 
             await _service.CadastrarProvaAsync(prova);
 
-            prova.DataHoraRegistro.Should().BeCloseTo(DateTime.Now, TimeSpan.FromSeconds(5));
+            prova.DataHoraRegistro.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
         }
 
         [Fact]

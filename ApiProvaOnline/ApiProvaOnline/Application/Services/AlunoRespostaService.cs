@@ -26,7 +26,7 @@ namespace ApiProvaOnline.Application.Services
             if (jaRespondeu)
                 throw new InvalidOperationException("O aluno já respondeu esta questão.");
 
-            alunoResposta.DataHoraRegistro = DateTime.Now;
+            alunoResposta.DataHoraRegistro = DateTime.UtcNow;
             await _repository.AddAsync(alunoResposta);
             await _unitOfWork.CommitAsync();
         }

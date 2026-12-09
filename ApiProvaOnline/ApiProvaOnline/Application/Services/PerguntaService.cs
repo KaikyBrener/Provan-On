@@ -16,7 +16,7 @@ namespace ApiProvaOnline.Application.Services
 
         public async Task CadastrarPerguntaAsync(Pergunta pergunta)
         {
-            pergunta.DataHoraRegistro = DateTime.Now;
+            pergunta.DataHoraRegistro = DateTime.UtcNow;
             await _repository.AddAsync(pergunta);
             await _unitOfWork.CommitAsync();
         }
