@@ -11,8 +11,8 @@ namespace ApiProvaOnline.Validators
                 .NotEmpty().WithMessage("O título da prova é obrigatório.")
                 .MaximumLength(100).WithMessage("O título não pode ter mais de 100 caracteres.");
 
+            // Vazio é permitido: o servidor gera o código ao cadastrar.
             RuleFor(p => p.Codigo)
-                .NotEmpty().WithMessage("O código da prova é obrigatório.")
                 .MaximumLength(45).WithMessage("O código não pode ter mais de 45 caracteres.");
 
             RuleFor(p => p.DataHoraInicio)

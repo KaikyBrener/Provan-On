@@ -45,6 +45,32 @@ namespace ApiProvaOnline.Tests
         }
 
         [Fact]
+        public async Task CadastrarProvaAsync_SemCodigo_DeveGerarCodigoDeSeisCaracteres()
+        {
+            var prova = new Prova { Titulo = "Prova sem código", IdProfessor = 1 };
+            _provaRepoMock.Setup(r => r.GetByCodigoAsync(It.IsAny<string>()))
+                .ReturnsAsync((Prova?)null);
+
+            await _service.CadastrarProvaAsync(prova);
+
+            prova.Codigo.Should().MatchRegex("^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$");
+        }
+
+        [Fact]
+        public async Task CadastrarProvaAsync_CodigoJaUsado_DeveGerarOutro()
+        {
+            var prova = new Prova { Titulo = "Prova", IdProfessor = 1 };
+            _provaRepoMock.SetupSequence(r => r.GetByCodigoAsync(It.IsAny<string>()))
+                .ReturnsAsync(new Prova { Id = 99 })
+                .ReturnsAsync((Prova?)null);
+
+            await _service.CadastrarProvaAsync(prova);
+
+            prova.Codigo.Should().HaveLength(6);
+            _provaRepoMock.Verify(r => r.GetByCodigoAsync(It.IsAny<string>()), Times.Exactly(2));
+        }
+
+        [Fact]
         public async Task ListarProvaAsync_DeveRetornarProvasOrdenadas()
         {
             // Arrange
