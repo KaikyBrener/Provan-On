@@ -39,7 +39,7 @@ namespace ApiProvaOnline.Service
         }
         public bool RemoverAlunoRespostaObjetiva(int id)
         {
-            string sql = $"delete * from alunorespostaobjetiva where id = {id}";
+            string sql = $"delete from alunorespostaobjetiva where id = {id}";
 
             MySqlConnection connection = DbConnection.GetConnection();
 

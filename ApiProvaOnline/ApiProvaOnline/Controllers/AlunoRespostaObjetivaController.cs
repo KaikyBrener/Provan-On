@@ -46,11 +46,11 @@ namespace ApiProvaOnline.Controllers
 
                 if (Resultado)
                 {
-                    return Ok("Alteração realizada com sucesso!");
+                    return Ok("Resposta removida com sucesso!");
                 }
                 else
                 {
-                    return NotFound("Aluno não encontrado.");
+                    return NotFound("Resposta não encontrada.");
                 }
 
             }
