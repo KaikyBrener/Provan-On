@@ -16,11 +16,14 @@ export const alunoRespostaObjetivaService = {
     return response.data;
   },
   async cadastrar(data: any) {
-    const response = await api.post('/AlunoRespostaObjetiva', data);
+    const response = await api.post('/AlunoRespostaObjetiva/CadastrarAlunoRespostaObjetiva', data);
     return response.data;
   },
   async corrigirProva(data: { alunoId: number | string; provaId: number | string }) {
-    const response = await api.post('/AlunoRespostaObjetiva/CorrigirProva', data);
+    // A API lê alunoId e provaId da query string, não do corpo.
+    const response = await api.post('/AlunoRespostaObjetiva/CorrigirProva', null, {
+      params: { alunoId: data.alunoId, provaId: data.provaId },
+    });
     return response.data;
   }
 };
