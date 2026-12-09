@@ -129,14 +129,20 @@ namespace ApiProvaOnline.Service
         public bool AtualizarAlunoResposta(AlunoResposta alunoResposta)
         {
 
-            string sql = $"update alunoresposta set IdAluno = '{alunoResposta.IdAluno}' , IdPergunta = '{alunoResposta.IdPergunta}' , Resposta = '{alunoResposta.Resposta}' , PontuacaoFinal = '{alunoResposta.PontuacaoFinal}' , DataHoraRegistro  = '{alunoResposta.DataHoraRegistro.ToString("yyyy - MM - dd HH: mm:ss")}'";
-            
+            string sql = "update alunoresposta set IdAluno = @idAluno, IdPergunta = @idPergunta, Resposta = @resposta, PontuacaoFinal = @pontuacaoFinal, DataHoraRegistro = @dataHoraRegistro where Id = @id";
+
             MySqlConnection connection = DbConnection.GetConnection();
 
             try
             {
 
                 MySqlCommand command = new MySqlCommand(sql, connection);
+                command.Parameters.AddWithValue("@idAluno", alunoResposta.IdAluno);
+                command.Parameters.AddWithValue("@idPergunta", alunoResposta.IdPergunta);
+                command.Parameters.AddWithValue("@resposta", alunoResposta.Resposta);
+                command.Parameters.AddWithValue("@pontuacaoFinal", alunoResposta.PontuacaoFinal);
+                command.Parameters.AddWithValue("@dataHoraRegistro", alunoResposta.DataHoraRegistro);
+                command.Parameters.AddWithValue("@id", alunoResposta.Id);
 
                 int LinhasAfetadas = command.ExecuteNonQuery();
 

@@ -121,14 +121,20 @@ namespace ApiProvaOnline.Service
 
         public bool AtualizarAlunoRespostaObjetiva(AlunoRespostaObjetiva alunoRespostaObjetiva)
         {
-            string sql = $"update AlunoRespostaObjetiva set IdAluno = '{alunoRespostaObjetiva.IdAluno}' , IdPerguntaObjetiva = '{alunoRespostaObjetiva.IdPerguntaObjetiva}', Resposta = '{alunoRespostaObjetiva.Resposta}' , PontuacaoFinal = '{alunoRespostaObjetiva.PontuacaoFinal}', DataHoraRegistro = '{alunoRespostaObjetiva.DataHorRegistro.ToString("yyyy - MM - dd HH: mm:ss")}' ";
-        
+            string sql = "update AlunoRespostaObjetiva set IdAluno = @idAluno, IdPerguntaObjetiva = @idPerguntaObjetiva, Resposta = @resposta, PontuacaoFinal = @pontuacaoFinal, DataHoraRegistro = @dataHoraRegistro where Id = @id";
+
             MySqlConnection connection = DbConnection.GetConnection();
 
             try
             {
 
                 MySqlCommand command = new MySqlCommand(sql, connection);
+                command.Parameters.AddWithValue("@idAluno", alunoRespostaObjetiva.IdAluno);
+                command.Parameters.AddWithValue("@idPerguntaObjetiva", alunoRespostaObjetiva.IdPerguntaObjetiva);
+                command.Parameters.AddWithValue("@resposta", alunoRespostaObjetiva.Resposta.ToString());
+                command.Parameters.AddWithValue("@pontuacaoFinal", alunoRespostaObjetiva.PontuacaoFinal);
+                command.Parameters.AddWithValue("@dataHoraRegistro", alunoRespostaObjetiva.DataHorRegistro);
+                command.Parameters.AddWithValue("@id", alunoRespostaObjetiva.Id);
 
                 int LinhasAfetadas = command.ExecuteNonQuery();
 
