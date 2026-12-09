@@ -1,6 +1,8 @@
 import axios from 'axios';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5240';
+// Endereço base da API, já com o prefixo /api usado por todas as rotas do backend.
+// Em desenvolvimento, o padrão é o perfil "http" do launchSettings.json da API.
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5150/api';
 
 export const api = axios.create({
   baseURL: API_URL,
