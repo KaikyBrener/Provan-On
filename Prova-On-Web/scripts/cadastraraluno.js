@@ -33,7 +33,7 @@
           title: 'Sucesso!',
           text: 'Aluno cadastrado com sucesso.'
         }).then(() => {
-          window.location.href = "prova.html";
+          window.location.href = "Prova.html";
         });
 
         this.reset();

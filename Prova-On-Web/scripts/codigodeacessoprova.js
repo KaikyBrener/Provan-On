@@ -11,5 +11,5 @@
       // Aqui você pode validar o código com Axios se necessário
 
       // Redireciona para a próxima etapa
-      window.location.href = "CadastroAluno.html";
+      window.location.href = "Cadastroaluno.html";
     });
