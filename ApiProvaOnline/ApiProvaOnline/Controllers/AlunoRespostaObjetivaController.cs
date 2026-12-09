@@ -96,9 +96,14 @@ namespace ApiProvaOnline.Controllers
             try
             {
 
-                AlunoRespostaObjetiva service = new AlunoRespostaObjetiva();
+                AlunoRespostaObjetivaService service = new AlunoRespostaObjetivaService();
 
-                service.AtualizarAlunoRespostaObjetiva(alunoRespostaObjetiva);
+                bool atualizado = service.AtualizarAlunoRespostaObjetiva(alunoRespostaObjetiva);
+
+                if (!atualizado)
+                {
+                    return NotFound("Resposta não encontrada.");
+                }
 
                 return Ok(alunoRespostaObjetiva);
 
