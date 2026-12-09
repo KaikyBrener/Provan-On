@@ -9,15 +9,19 @@ namespace ApiProvaOnline.Service
 
         public void CadastrarAlunoRespostaObjetiva(AlunoRespostaObjetiva AlunoRespostaObjetiva)
         {
-            string sql = $"insert into alunorespostaobjetiva (idAluno , IdPerguntaObjetiva, Resposta, PontuacaoFinal, DataHoraRegistro) VALUES ('{AlunoRespostaObjetiva.IdAluno}' , '{AlunoRespostaObjetiva.IdPerguntaObjetiva}','{AlunoRespostaObjetiva.Resposta}','{AlunoRespostaObjetiva.PontuacaoFinal}', '{AlunoRespostaObjetiva.DataHorRegistro.ToString("yyyy - MM - dd HH: mm:ss")}')";
-        
-            MySqlConnection connection = DbConnection.GetConnection();
+            string sql = "insert into alunorespostaobjetiva (idAluno, IdPerguntaObjetiva, Resposta, PontuacaoFinal, DataHoraRegistro) VALUES (@idAluno, @idPerguntaObjetiva, @resposta, @pontuacaoFinal, @dataHoraRegistro)";
 
-            connection.Open();
+            // GetConnection() já devolve a conexão aberta; abrir de novo lança exceção.
+            MySqlConnection connection = DbConnection.GetConnection();
 
             try
             {
                 MySqlCommand command = new MySqlCommand(sql, connection);
+                command.Parameters.AddWithValue("@idAluno", AlunoRespostaObjetiva.IdAluno);
+                command.Parameters.AddWithValue("@idPerguntaObjetiva", AlunoRespostaObjetiva.IdPerguntaObjetiva);
+                command.Parameters.AddWithValue("@resposta", AlunoRespostaObjetiva.Resposta.ToString());
+                command.Parameters.AddWithValue("@pontuacaoFinal", AlunoRespostaObjetiva.PontuacaoFinal);
+                command.Parameters.AddWithValue("@dataHoraRegistro", AlunoRespostaObjetiva.DataHorRegistro);
 
                 command.ExecuteNonQuery();
             }
