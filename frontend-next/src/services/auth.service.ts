@@ -2,12 +2,13 @@ import { api } from '@/lib/axios';
 
 export interface LoginRequest {
   email: string;
-  senhaHash: string;
+  senha: string;
 }
 
+// O backend devolve o usuário em "usuario" (AuthController.Login).
 export interface LoginResponse {
   token: string;
-  user: {
+  usuario: {
     id: number;
     nome: string;
     email: string;
@@ -22,7 +23,7 @@ export const authService = {
     if (response.data.token) {
       if (typeof window !== 'undefined') {
         sessionStorage.setItem('token', response.data.token);
-        sessionStorage.setItem('user', JSON.stringify(response.data.user));
+        sessionStorage.setItem('user', JSON.stringify(response.data.usuario));
       }
     }
     
@@ -42,7 +43,7 @@ export const authService = {
       const userStr = sessionStorage.getItem('user');
       if (userStr) {
         try {
-          return JSON.parse(userStr) as LoginResponse['user'];
+          return JSON.parse(userStr) as LoginResponse['usuario'];
         } catch {
           return null;
         }
