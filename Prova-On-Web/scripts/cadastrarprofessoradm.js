@@ -1,5 +1,5 @@
 
-  const API_CADASTRO_URL = "https://localhost:7141/Professor/CadastrarProfessor";
+  const API_CADASTRO_URL = `${window.PROVAON_API_URL}/Professor/CadastrarProfessor`;
 
   async function cadastrarProfessor(event) {
     event.preventDefault();

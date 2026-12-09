@@ -4,7 +4,7 @@
     divLista.innerHTML = '<p style="grid-column: 1 / -1; text-align:center; color:#888;">Carregando alunos...</p>';
 
     try {
-      const resposta = await fetch('https://localhost:7141/Aluno/ListarAlunos');
+      const resposta = await fetch(`${window.PROVAON_API_URL}/Aluno/ListarAlunos`);
       const alunos = await resposta.json();
 
       if (!alunos || alunos.length === 0) {

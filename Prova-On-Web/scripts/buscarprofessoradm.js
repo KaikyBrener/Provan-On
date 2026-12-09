@@ -1,5 +1,5 @@
 
-  const API_BASE_URL = "https://localhost:7141/Professor/BuscarProfessor"; // Ajuste para sua API real
+  const API_BASE_URL = `${window.PROVAON_API_URL}/Professor/BuscarProfessor`; // Ajuste para sua API real
 
   async function buscarProfessor() {
     const id = document.getElementById("professorIdBuscar").value.trim();
