@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm, useFieldArray, Controller } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useMutation } from "@tanstack/react-query";
@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { PlusCircle, Trash2, Save, ArrowLeft, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { mensagemDeErro } from "@/lib/erros";
 
 const questaoSchema = z.object({
   tipo: z.enum(["objetiva", "discursiva"]),
@@ -107,12 +108,12 @@ export default function CadastrarProvaPage() {
     onSuccess: () => {
       router.push("/professor/provas");
     },
-    onError: (error: any) => {
-      setGlobalError(error.message || "Erro ao salvar a prova. Tente novamente.");
+    onError: (error: unknown) => {
+      setGlobalError(mensagemDeErro(error, "Erro ao salvar a prova. Tente novamente."));
     }
   });
 
-  const onSubmit = (data: any) => {
+  const onSubmit = (data: ProvaFormValues) => {
     setGlobalError("");
     submitMutation.mutate(data);
   };

@@ -8,6 +8,7 @@ import { provaService } from "@/services/prova.service";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { GraduationCap, ArrowRight } from "lucide-react";
+import { mensagemDeErro } from "@/lib/erros";
 
 const acessoSchema = z.object({
   nome: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
@@ -50,8 +51,8 @@ export default function AcessoProvaPage() {
       
       router.push(`/aluno/prova/${data.provaId}`);
     },
-    onError: (error: any) => {
-      setErrorMsg(error.response?.data?.message || "Código inválido ou prova não encontrada.");
+    onError: (error: unknown) => {
+      setErrorMsg(mensagemDeErro(error, "Código inválido ou prova não encontrada."));
     },
   });
 

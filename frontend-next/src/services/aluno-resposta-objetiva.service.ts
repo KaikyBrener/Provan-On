@@ -6,6 +6,14 @@ export interface Pontuacao {
   nota?: number;
 }
 
+/** alternativaSelecionada: 0=A, 1=B, 2=C, 3=D. */
+export interface CadastrarRespostaObjetiva {
+  alunoId: number;
+  perguntaObjetivaId: number;
+  alternativaSelecionada: number;
+  provaId: number;
+}
+
 export const alunoRespostaObjetivaService = {
   async listarPontuacoesProva(provaId: number) {
     const response = await api.get<Pontuacao[]>(`/AlunoRespostaObjetiva/ListarPontuacoesProva/${provaId}`);
@@ -15,7 +23,7 @@ export const alunoRespostaObjetivaService = {
     const response = await api.get(`/AlunoRespostaObjetiva/PontuacaoAluno?alunoId=${alunoId}&provaId=${provaId}`);
     return response.data;
   },
-  async cadastrar(data: any) {
+  async cadastrar(data: CadastrarRespostaObjetiva) {
     const response = await api.post('/AlunoRespostaObjetiva/CadastrarAlunoRespostaObjetiva', data);
     return response.data;
   },

@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { PlusCircle, Search, Trash2, Edit, Copy, Link as LinkIcon } from "lucide-react";
+import { PlusCircle, Search, Trash2, Edit, Copy } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 

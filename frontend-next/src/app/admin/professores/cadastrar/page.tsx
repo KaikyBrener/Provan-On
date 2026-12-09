@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import Link from "next/link";
 import { ArrowLeft, Save } from "lucide-react";
 import { useState } from "react";
+import { mensagemDeErro } from "@/lib/erros";
 
 const professorSchema = z.object({
   nome: z.string().min(3, "O nome deve ter no mínimo 3 caracteres"),
@@ -36,8 +37,8 @@ export default function CadastrarProfessorPage() {
     onSuccess: () => {
       router.push("/admin/professores");
     },
-    onError: (error: any) => {
-      setErrorMsg(error.response?.data?.message || "Erro ao cadastrar professor.");
+    onError: (error: unknown) => {
+      setErrorMsg(mensagemDeErro(error, "Erro ao cadastrar professor."));
     },
   });
 

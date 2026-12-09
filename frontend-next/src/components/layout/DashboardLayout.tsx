@@ -1,7 +1,7 @@
 "use client";
 
 import { ReactNode } from "react";
-import { GraduationCap, LayoutDashboard, FileText, Settings, LogOut, Menu } from "lucide-react";
+import { GraduationCap, LayoutDashboard, FileText, LogOut, Menu } from "lucide-react";
 import Link from "next/link";
 import { authService } from "@/services/auth.service";
 

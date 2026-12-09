@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, Suspense } from "react";
+import { useSessionStorage } from "@/lib/hooks";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { alunoRespostaObjetivaService } from "@/services/aluno-resposta-objetiva.service";
@@ -12,23 +13,19 @@ function ResultadoContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   
-  const [alunoId, setAlunoId] = useState<string | null>(null);
-  const [provaId, setProvaId] = useState<string | null>(null);
+  const sessaoAlunoId = useSessionStorage("alunoId");
+  const sessaoProvaId = useSessionStorage("provaId");
+  const alunoId = searchParams.get("alunoId") || sessaoAlunoId;
+  const provaId = searchParams.get("provaId") || sessaoProvaId;
 
   useEffect(() => {
-    const urlAlunoId = searchParams.get("alunoId");
-    const urlProvaId = searchParams.get("provaId");
-    
-    const sAlunoId = urlAlunoId || sessionStorage.getItem("alunoId");
-    const sProvaId = urlProvaId || sessionStorage.getItem("provaId");
+    // Lê direto do storage: na primeira renderização (hidratação) o hook ainda devolve null.
+    const sAlunoId = searchParams.get("alunoId") || sessionStorage.getItem("alunoId");
+    const sProvaId = searchParams.get("provaId") || sessionStorage.getItem("provaId");
 
     if (!sAlunoId || !sProvaId) {
       router.push("/aluno");
-      return;
     }
-
-    setAlunoId(sAlunoId);
-    setProvaId(sProvaId);
   }, [searchParams, router]);
 
   const { data: pontuacao, isLoading: loadingPontuacao, error: erroPontuacao, refetch } = useQuery({
