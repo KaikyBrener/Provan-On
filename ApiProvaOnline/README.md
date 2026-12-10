@@ -35,11 +35,11 @@ ApiProvaOnline/
 
 | Tecnologia                | Versão   | Finalidade                     |
 |---------------------------|----------|--------------------------------|
-| ASP.NET Core              | 8.0      | Framework principal            |
-| Entity Framework Core     | 8.0.x    | ORM                            |
-| Pomelo.EntityFrameworkCore | 8.0.2   | Provider MySQL                 |
+| ASP.NET Core              | 10.0     | Framework principal            |
+| Entity Framework Core     | 10.0.x   | ORM                            |
+| Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.x | Provider PostgreSQL |
 | BCrypt.Net-Next           | 4.2.0    | Hash de senhas                 |
-| JWT Bearer                | 8.0.11   | Autenticação via tokens        |
+| JWT Bearer                | 10.0.x   | Autenticação via tokens        |
 | Serilog                   | 10.x     | Logging estruturado            |
 | FluentValidation          | 11.x     | Validação de modelos           |
 | Swagger / Swashbuckle     | —        | Documentação de API            |
@@ -79,8 +79,8 @@ ApiProvaOnline/
 ## 🚀 Como Executar
 
 ### Pré-requisitos
-- .NET 8 SDK
-- MySQL 8.0+
+- .NET 10 SDK
+- PostgreSQL 14+
 
 ### Configuração
 
@@ -89,7 +89,7 @@ ApiProvaOnline/
 ```json
 {
   "ConnectionStrings": {
-    "DefaultConnection": "Server=localhost;Database=ProvaOn;Uid=root;Pwd=sua_senha;"
+    "DefaultConnection": "Host=localhost;Port=5432;Database=provaon;Username=provaon;Password=sua_senha"
   }
 }
 ```

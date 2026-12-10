@@ -4,9 +4,9 @@ Sistema de provas online. O professor cria a prova e compartilha um código de a
 
 | Pasta | O que é |
 | --- | --- |
-| `ApiProvaOnline/` | API em ASP.NET Core 8, EF Core e MySQL (detalhes no [README da API](ApiProvaOnline/README.md)) |
+| `ApiProvaOnline/` | API em ASP.NET Core 10, EF Core e PostgreSQL (detalhes no [README da API](ApiProvaOnline/README.md)) |
 | `frontend-next/` | Frontend em Next.js (React + TypeScript) |
-| `docker-compose.yml` | MySQL 8.4 para desenvolvimento local |
+| `docker-compose.yml` | PostgreSQL 17 para desenvolvimento local |
 | `dev.ps1` | Sobe banco, API e frontend de uma vez |
 | `docs/` | Relatório de auditoria e roteiro das correções |
 
@@ -14,17 +14,17 @@ Sistema de provas online. O professor cria a prova e compartilha um código de a
 
 ### Pré-requisitos
 
-- [SDK do .NET 8](https://dotnet.microsoft.com/download) ou mais novo
+- [SDK do .NET 10](https://dotnet.microsoft.com/download) ou mais novo
 - [Node.js 20](https://nodejs.org) ou mais novo
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/), para o banco. Sem Docker, veja [Usando um MySQL já instalado](#usando-um-mysql-já-instalado).
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/), para o banco. Sem Docker, veja [Usando um PostgreSQL já instalado](#usando-um-postgresql-já-instalado).
 
-### 1. Senhas do banco
+### 1. Senha do banco
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Troque as duas senhas no `.env`. Ele não vai para o Git.
+Troque a senha no `.env`. Ele não vai para o Git.
 
 ### 2. Segredos da API (uma vez por máquina)
 
@@ -32,7 +32,7 @@ Ficam nos user-secrets do .NET, fora do repositório:
 
 ```powershell
 cd ApiProvaOnline\ApiProvaOnline
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Port=3306;Database=provaon;User=provaon;Password=<DB_PASSWORD do .env>"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=provaon;Username=provaon;Password=<DB_PASSWORD do .env>"
 dotnet user-secrets set "Jwt:Key" "<32 ou mais caracteres aleatórios>"
 dotnet user-secrets set "AllowedOrigins:0" "http://localhost:3000"
 dotnet user-secrets set "Seed:AdminEmail" "admin@local.test"
@@ -48,7 +48,7 @@ Em Development, a API aplica as migrations sozinha e cria esse administrador se 
 .\dev.ps1
 ```
 
-O script sobe o MySQL, confere os segredos, prepara o frontend (`npm ci` e `.env.local`) e abre a API e o frontend em duas janelas. Se o Windows bloquear o script, use `powershell -ExecutionPolicy Bypass -File .\dev.ps1`.
+O script sobe o PostgreSQL, confere os segredos, prepara o frontend (`npm ci` e `.env.local`) e abre a API e o frontend em duas janelas. Se o Windows bloquear o script, use `powershell -ExecutionPolicy Bypass -File .\dev.ps1`.
 
 | Serviço | Endereço |
 | --- | --- |
@@ -62,14 +62,13 @@ O script sobe o MySQL, confere os segredos, prepara o frontend (`npm ci` e `.env
 3. Em http://localhost:3000/aluno, entre com nome, data de nascimento e o código.
 4. A nota do aluno aparece depois do horário de fim da prova.
 
-### Usando um MySQL já instalado
+### Usando um PostgreSQL já instalado
 
-Crie o banco e o usuário (MySQL 8 recomendado):
+Crie o usuário e o banco (PostgreSQL 14 ou mais novo):
 
 ```sql
-CREATE DATABASE provaon;
-CREATE USER 'provaon'@'localhost' IDENTIFIED BY '<senha>';
-GRANT ALL PRIVILEGES ON provaon.* TO 'provaon'@'localhost';
+CREATE USER provaon WITH PASSWORD '<senha>';
+CREATE DATABASE provaon OWNER provaon;
 ```
 
 Use essa senha na string de conexão do passo 2 e rode `.\dev.ps1 -SemBanco`.
