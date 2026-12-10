@@ -46,11 +46,11 @@ namespace ApiProvaOnline.Controllers
 
                 if (Resultado)
                 {
-                    return Ok("Alteração realizada com sucesso!");
+                    return Ok("Resposta removida com sucesso!");
                 }
                 else
                 {
-                    return NotFound("Aluno não encontrado.");
+                    return NotFound("Resposta não encontrada.");
                 }
 
             }
@@ -96,9 +96,14 @@ namespace ApiProvaOnline.Controllers
             try
             {
 
-                AlunoRespostaObjetiva service = new AlunoRespostaObjetiva();
+                AlunoRespostaObjetivaService service = new AlunoRespostaObjetivaService();
 
-                service.AtualizarAlunoRespostaObjetiva(alunoRespostaObjetiva);
+                bool atualizado = service.AtualizarAlunoRespostaObjetiva(alunoRespostaObjetiva);
+
+                if (!atualizado)
+                {
+                    return NotFound("Resposta não encontrada.");
+                }
 
                 return Ok(alunoRespostaObjetiva);
 

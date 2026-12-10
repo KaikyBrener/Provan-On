@@ -160,13 +160,28 @@ namespace ApiProvaOnline.Service
 
         public bool AtualizarAdministrativo(Administrativo administrativo)
         {
-            string sql = $"update administrativo set Nome = '{administrativo.Nome}' , Email = '{administrativo.Email}' , Senha = '{administrativo.Senha}' , DataHora = '{administrativo.DataHora.ToString("yyyy-MM-dd HH:mm:ss")}' where Id = {administrativo.Id}";
+            // A coluna da tabela é DataHoraRegistro (não existe "DataHora"), e a senha
+            // só é alterada quando vem preenchida, como no UPDATE de professor.
+            bool alterarSenha = !string.IsNullOrWhiteSpace(administrativo.Senha);
+
+            string sql = alterarSenha
+                ? "update administrativo set Nome = @nome, Email = @email, Senha = @senha, DataHoraRegistro = @dataHoraRegistro where Id = @id"
+                : "update administrativo set Nome = @nome, Email = @email, DataHoraRegistro = @dataHoraRegistro where Id = @id";
             
             MySqlConnection connection = DbConnection.GetConnection();
 
             try
             {
                 MySqlCommand command = new MySqlCommand(sql, connection);
+                command.Parameters.AddWithValue("@nome", administrativo.Nome);
+                command.Parameters.AddWithValue("@email", administrativo.Email);
+                command.Parameters.AddWithValue("@dataHoraRegistro", administrativo.DataHora);
+                command.Parameters.AddWithValue("@id", administrativo.Id);
+
+                if (alterarSenha)
+                {
+                    command.Parameters.AddWithValue("@senha", administrativo.Senha);
+                }
                 int LinhasAfetadas = command.ExecuteNonQuery();
 
                 if (LinhasAfetadas > 0)

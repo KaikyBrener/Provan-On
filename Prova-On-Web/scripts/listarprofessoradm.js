@@ -1,5 +1,5 @@
 
-  const API_BASE_URL = "https://localhost:7141/Professor/ListarProfessor";
+  const API_BASE_URL = `${window.PROVAON_API_URL}/Professor/ListarProfessor`;
 
   async function carregarProfessores() {
     try {

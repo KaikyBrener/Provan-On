@@ -1,5 +1,5 @@
-  const API_BUSCAR = "https://localhost:7141/Professor/BuscarProfessor";
-  const API_ATUALIZAR = "https://localhost:7141/Professor/AtualizarProfessor";
+  const API_BUSCAR = `${window.PROVAON_API_URL}/Professor/BuscarProfessor`;
+  const API_ATUALIZAR = `${window.PROVAON_API_URL}/Professor/AtualizarProfessor`;
   let idProfessorSelecionado = null;
 
   async function buscarProfessor() {

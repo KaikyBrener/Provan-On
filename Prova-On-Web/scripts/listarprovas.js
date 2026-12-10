@@ -7,7 +7,7 @@
     tabelaProvas.innerHTML = '<tr><td colspan="4" class="text-center text-muted" style="padding: 30px 0;">Carregando provas...</td></tr>';
 
     try {
-      const resposta = await fetch("https://localhost:7141/ListarProvasProfessor/1"); // <-- Professor fixo ou qualquer ID
+      const resposta = await fetch(`${window.PROVAON_API_URL}/ListarProvasProfessor/1`); // <-- Professor fixo ou qualquer ID
       const provas = await resposta.json();
 
       if (!provas || provas.length === 0) {

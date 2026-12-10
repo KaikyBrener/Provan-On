@@ -69,7 +69,7 @@ document.getElementById('formProva').addEventListener('submit', async function(e
       // Sair do fullscreen
       if(document.fullscreenElement) document.exitFullscreen();
       // Redireciona para "página inicial" ou qualquer outra página:
-      window.location.href = 'pagina_agradecimento.html';
+      window.location.href = 'Resultado.html';
     });
 
   } catch(err) {

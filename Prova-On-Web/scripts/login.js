@@ -19,7 +19,7 @@
       }
 
       try {
-        const response = await axios.post("https://provan-on-production.up.railway.app/Professor/LoginProfessor", { email, senha });
+        const response = await axios.post(`${window.PROVAON_API_URL}/Professor/LoginProfessor`, { email, senha });
 
         if (response.data.sucesso) {
           Swal.fire({

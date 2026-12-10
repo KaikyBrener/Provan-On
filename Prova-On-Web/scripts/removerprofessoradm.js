@@ -1,6 +1,6 @@
 
-  const API_BUSCAR = "https://localhost:7141/Professor/BuscarProfessor";
-  const API_REMOVER = "https://localhost:7141/Professor/RemoverProfessor";
+  const API_BUSCAR = `${window.PROVAON_API_URL}/Professor/BuscarProfessor`;
+  const API_REMOVER = `${window.PROVAON_API_URL}/Professor/RemoverProfessor`;
   let idProfessorSelecionado = null;
 
   async function buscarProfessor() {

@@ -1,5 +1,5 @@
 
-  const API_BASE_URL = "https://localhost:7141";
+  const API_BASE_URL = window.PROVAON_API_URL;
 
   // Buscar provas do professor
   async function buscarProvasDoProfessor() {

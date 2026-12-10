@@ -26,10 +26,14 @@ builder.Services.AddSwaggerGen();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
-// Move as linhas do Swagger para fora do bloco if
-// para que elas funcionem tanto em desenvolvimento quanto em produção.
-app.UseSwagger();
-app.UseSwaggerUI();
+// Swagger só em desenvolvimento: a API ainda não tem autenticação, e o Swagger
+// público entrega o mapa de todos os endpoints. Para ligar em outro ambiente,
+// defina a variável de ambiente Swagger__Habilitado=true.
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Habilitado"))
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
 app.UseHttpsRedirection();
 
