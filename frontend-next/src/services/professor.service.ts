@@ -4,8 +4,7 @@ export interface Professor {
   id: number;
   nome: string;
   email: string;
-  dataCadastro?: string;
-  dataCriacao?: string;
+  dataHoraRegistro?: string;
   senha?: string;
 }
 

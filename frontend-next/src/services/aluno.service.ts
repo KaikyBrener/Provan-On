@@ -4,8 +4,7 @@ export interface Aluno {
   id: number;
   nome: string;
   dataNascimento: string;
-  dataCadastro?: string;
-  dataCriacao?: string;
+  dataHoraRegistro?: string;
 }
 
 export const alunoService = {
