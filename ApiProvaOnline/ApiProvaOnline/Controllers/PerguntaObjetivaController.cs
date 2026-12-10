@@ -131,10 +131,10 @@ namespace ApiProvaOnline.Controllers
                 titulo = p.Titulo,
                 descricao = p.Descricao,
                 enunciado = p.Descricao,
-                opcaoa = p.OpcaoA,
-                opcaob = p.OpcaoB,
-                opcaoc = p.OpcaoC,
-                opcaod = p.OpcaoD,
+                OpcaoA = p.OpcaoA,
+                OpcaoB = p.OpcaoB,
+                OpcaoC = p.OpcaoC,
+                OpcaoD = p.OpcaoD,
                 pontuacao = p.Pontuacao,
                 alternativas = new List<string> { p.OpcaoA, p.OpcaoB, p.OpcaoC, p.OpcaoD }
             });
