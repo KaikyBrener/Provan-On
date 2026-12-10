@@ -1,69 +1,62 @@
-import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight, GraduationCap, Presentation } from "lucide-react";
 
+// Página inicial: leva o professor/admin ao login e o aluno à entrada da prova.
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-16 bg-gradient-to-br from-[#1E2A4A] via-[#162040] to-[#0F1830] relative overflow-hidden">
+      <div className="absolute w-[500px] h-[500px] bg-blue-500/15 rounded-full blur-[100px] -top-20 -right-20" />
+      <div className="absolute w-[400px] h-[400px] bg-blue-600/10 rounded-full blur-[80px] -bottom-20 -left-20" />
+
+      <div className="relative z-10 w-full max-w-3xl text-center">
+        <div className="w-16 h-16 bg-gradient-to-br from-blue-400 to-blue-600 rounded-2xl flex items-center justify-center text-white shadow-[0_8px_32px_rgba(59,130,246,0.4)] mx-auto mb-6">
+          <GraduationCap size={32} />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+        <h1 className="text-4xl sm:text-5xl font-extrabold text-white tracking-tight mb-3">
+          Prova<span className="text-blue-400">On</span>
+        </h1>
+        <p className="text-white/60 mb-12">Plataforma de Provas Online</p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
+          <Link
+            href="/aluno"
+            className="group flex flex-col gap-4 p-6 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-blue-400/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            <div className="w-11 h-11 rounded-xl bg-blue-500/20 text-blue-300 flex items-center justify-center">
+              <GraduationCap size={22} />
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold text-white">Sou aluno</h2>
+              <p className="text-sm text-white/60 mt-1">
+                Entre com seu nome, data de nascimento e o código da prova.
+              </p>
+            </div>
+            <span className="mt-auto flex items-center gap-1.5 text-sm font-medium text-blue-300">
+              Fazer prova
+              <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </Link>
+
+          <Link
+            href="/login"
+            className="group flex flex-col gap-4 p-6 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-blue-400/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
           >
-            Documentation
-          </a>
+            <div className="w-11 h-11 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center">
+              <Presentation size={22} />
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold text-white">Sou professor ou administrador</h2>
+              <p className="text-sm text-white/60 mt-1">
+                Crie provas, compartilhe o código de acesso e acompanhe as notas.
+              </p>
+            </div>
+            <span className="mt-auto flex items-center gap-1.5 text-sm font-medium text-emerald-300">
+              Entrar
+              <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </Link>
         </div>
-      </main>
+      </div>
     </div>
   );
 }
