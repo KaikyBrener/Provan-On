@@ -3,7 +3,7 @@
     Sobe o ambiente local do Prova-On: banco (Docker), API e frontend.
 
 .DESCRIPTION
-    1. Sobe o MySQL do docker-compose.yml e espera ele ficar saudável.
+    1. Sobe o PostgreSQL do docker-compose.yml e espera ele ficar saudável.
     2. Confere os user-secrets da API (string de conexão e chave JWT).
     3. Prepara o frontend (npm ci e .env.local, se faltarem).
     4. Abre duas janelas: API com "dotnet watch" e frontend com "npm run dev".
@@ -11,7 +11,7 @@
     Funciona no Windows PowerShell 5.1 e no PowerShell 7.
 
 .PARAMETER SemBanco
-    Não sobe o container. Use quando o MySQL já roda na máquina por outro meio.
+    Não sobe o container. Use quando o PostgreSQL já roda na máquina por outro meio.
 
 .EXAMPLE
     .\dev.ps1
@@ -42,7 +42,7 @@ function Exigir([string]$comando, [string]$comoInstalar) {
 }
 
 # --- Pré-requisitos -----------------------------------------------------------
-Exigir 'dotnet' 'Instale o SDK do .NET 8 ou mais novo: https://dotnet.microsoft.com/download'
+Exigir 'dotnet' 'Instale o SDK do .NET 10 ou mais novo: https://dotnet.microsoft.com/download'
 Exigir 'npm' 'Instale o Node.js 20 ou mais novo: https://nodejs.org'
 
 # --- 1. Banco -----------------------------------------------------------------
@@ -50,14 +50,14 @@ if ($SemBanco) {
     Write-Host '[1/4] Banco: pulando o Docker (-SemBanco).' -ForegroundColor Yellow
 }
 else {
-    Exigir 'docker' 'Instale o Docker Desktop, ou rode com -SemBanco se já tiver um MySQL local.'
+    Exigir 'docker' 'Instale o Docker Desktop, ou rode com -SemBanco se já tiver um PostgreSQL local.'
 
     if (-not (Test-Path (Join-Path $raiz '.env'))) {
-        Falhar ("Falta o arquivo .env na raiz. Copie o .env.example para .env e troque as senhas:`n" +
+        Falhar ("Falta o arquivo .env na raiz. Copie o .env.example para .env e troque a senha:`n" +
                 "    Copy-Item .env.example .env")
     }
 
-    Write-Host '[1/4] Subindo o MySQL (docker compose)...' -ForegroundColor Cyan
+    Write-Host '[1/4] Subindo o PostgreSQL (docker compose)...' -ForegroundColor Cyan
     Push-Location $raiz
     try {
         docker compose up -d --wait db
@@ -78,7 +78,7 @@ if ($faltando) {
     Falhar ("Faltam user-secrets da API: $($faltando -join ', ').`n" +
             "Configure uma vez (veja ""Como rodar localmente"" no README):`n" +
             "    cd ApiProvaOnline\ApiProvaOnline`n" +
-            "    dotnet user-secrets set ""ConnectionStrings:DefaultConnection"" ""Server=localhost;Port=3306;Database=provaon;User=provaon;Password=<DB_PASSWORD do .env>""`n" +
+            "    dotnet user-secrets set ""ConnectionStrings:DefaultConnection"" ""Host=localhost;Port=5432;Database=provaon;Username=provaon;Password=<DB_PASSWORD do .env>""`n" +
             "    dotnet user-secrets set ""Jwt:Key"" ""<32 ou mais caracteres aleatórios>""")
 }
 if ($segredos -notmatch 'Seed:AdminEmail') {
