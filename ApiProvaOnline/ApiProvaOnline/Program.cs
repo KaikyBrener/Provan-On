@@ -57,14 +57,14 @@ builder.Services.AddCors(options =>
         });
 });
 
-// 2. Configurar Entity Framework Core com MySQL
+// 2. Configurar Entity Framework Core com PostgreSQL
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException(
         "ConnectionStrings:DefaultConnection não configurada. Use variáveis de ambiente ou User Secrets.");
 
 builder.Services.AddDbContext<ProvaOnDbContext>(options =>
-    options.UseMySql(connectionString, ServerVersion.Parse("8.0.21-mysql")));
+    options.UseNpgsql(connectionString));
 
 // 3. Registrar Repositories e Unit of Work
 builder.Services.AddScoped<IProvaRepository, ProvaRepository>();
