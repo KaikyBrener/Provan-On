@@ -1,121 +1,151 @@
-﻿using ApiProvaOnline.Model;
-using ApiProvaOnline.Service;
+using ApiProvaOnline.Models;
+using ApiProvaOnline.Application.DTOs.Requests;
+using ApiProvaOnline.Application.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace ApiProvaOnline.Controllers
 {
-    public class PerguntaController : Controller
+    [ApiController]
+    [Route("api/[controller]")]
+    [Authorize(Roles = "aluno,admin,professor")]
+    public class PerguntaController : ControllerBase
     {
+        private readonly PerguntaService _service;
+        private readonly ProvaService _provaService;
 
-        [HttpPost("CadastrarPergunta")]
-        public IActionResult CadastrarPergunta([FromBody]Pergunta pergunta)
+        public PerguntaController(PerguntaService service, ProvaService provaService)
         {
-            try
-            {
-                PerguntaService service = new PerguntaService();
-
-                service.CadastrarPergunta(pergunta);
-
-                return Ok(pergunta);
-
-            }
-            catch (Exception ex)
-            {
-
-                return BadRequest("Erro inesperado: " + ex.Message);
-            }
-
+            _service = service;
+            _provaService = provaService;
         }
 
-        [HttpDelete("DeletarPergunta")]
-        public IActionResult RemoverPergunta(int Id)
+        private async Task<IActionResult?> ValidarPosseDaProvaAsync(int provaId)
         {
-            try
-            {
-                PerguntaService service = new PerguntaService();
+            if (!User.IsInRole("professor")) return null;
 
-                bool Resultado = service.RemoverPergunta(Id);
+            if (!int.TryParse(User.FindFirstValue("Id"), out var tokenProfessorId))
+                return Unauthorized();
 
-                if (Resultado == true)
-                {
+            var prova = await _provaService.BuscarProvaAsync(provaId);
+            if (prova == null)
+                return NotFound(new { message = "Prova não encontrada." });
 
-                    return Ok("Pergunta removida com sucesso");
+            if (prova.IdProfessor != tokenProfessorId)
+                return Forbid();
 
-
-                }
-                else
-                { 
-               
-                    return NotFound("Pergunta não encontrada");
-                }
-
-            }
-            catch (Exception ex)
-            {
-
-                return BadRequest("Erro inesperado: " + ex.Message);
-
-            }
-        
-        
+            return null;
         }
 
-        [HttpGet("BuscarPergunta")]
-
-        public IActionResult BuscarPergunta(int id)
+        [HttpPost]
+        [Authorize(Roles = "admin,professor")]
+        public async Task<IActionResult> CadastrarPergunta([FromBody] PerguntaRequest request)
         {
-            try
-            {
-                PerguntaService service = new PerguntaService();
+            var erro = await ValidarPosseDaProvaAsync(request.IdProva);
+            if (erro != null) return erro;
 
-                Pergunta pergunta = service.BuscarPergunta(id);
-
-                return Ok(pergunta);
-            }
-            catch (Exception ex)
+            var pergunta = new Pergunta
             {
-                return BadRequest("Erro inesperado: " + ex.Message);
-            }
-       
+                Titulo = request.Titulo,
+                Descricao = request.Descricao,
+                Pontuacao = request.Pontuacao,
+                IdProva = request.IdProva
+            };
+
+            await _service.CadastrarPerguntaAsync(pergunta);
+            return Created("", pergunta);
         }
 
-        [HttpGet("ListarPergunta")]
-
-        public IActionResult ListarPergunta()
+        [HttpDelete("{id}")]
+        [Authorize(Roles = "admin,professor")]
+        public async Task<IActionResult> RemoverPergunta(int id)
         {
-            try
-            {
-                PerguntaService service = new PerguntaService();
+            var pergunta = await _service.BuscarPerguntaAsync(id);
+            if (pergunta == null)
+                return NotFound("Pergunta não encontrada");
 
-                List<Pergunta> pergunta = service.ListarPergunta();
+            var erro = await ValidarPosseDaProvaAsync(pergunta.IdProva);
+            if (erro != null) return erro;
 
-                return Ok(pergunta);
-            }
-            catch (Exception ex)
-            {
-                return BadRequest("Erro inesperado: " + ex.Message);
-            }
-    
-        
+            var resultado = await _service.RemoverPerguntaAsync(id);
+            if (resultado)
+                return Ok("Pergunta removida com sucesso");
+
+            return NotFound("Pergunta não encontrada");
         }
 
-        [HttpPut("AtualizarPergunta")]
-
-        public IActionResult AtualizarPergunta([FromBody] Pergunta pergunta)
+        [HttpGet("{id}")]
+        [Authorize(Roles = "admin,professor")]
+        public async Task<IActionResult> BuscarPergunta(int id)
         {
-            try
-            {
-                PerguntaService service = new PerguntaService();
+            var pergunta = await _service.BuscarPerguntaAsync(id);
+            if (pergunta == null) return NotFound();
 
-                service.AtualizarPergunta(pergunta);
+            var erro = await ValidarPosseDaProvaAsync(pergunta.IdProva);
+            if (erro != null) return erro;
 
-                return Ok(pergunta);
-            }
-            catch (Exception ex)
+            return Ok(pergunta);
+        }
+
+        [HttpGet]
+        [Authorize(Roles = "admin")]
+        public async Task<IActionResult> ListarPergunta()
+        {
+            var perguntas = await _service.ListarPerguntaAsync();
+            return Ok(perguntas);
+        }
+
+        [HttpGet("Prova/{provaId}")]
+        [Authorize(Roles = "aluno,admin,professor")]
+        public async Task<IActionResult> ListarPorProva(int provaId)
+        {
+            if (User.IsInRole("aluno"))
             {
-                return BadRequest("Erro inesperado: " + ex.Message);
+                if (!int.TryParse(User.FindFirstValue("ProvaId"), out var tokenProvaId))
+                    return Unauthorized(new { message = "Token de sessão inválido." });
+
+                if (provaId != tokenProvaId)
+                    return Forbid();
             }
+            else
+            {
+                var erro = await ValidarPosseDaProvaAsync(provaId);
+                if (erro != null) return erro;
+            }
+
+            var perguntas = await _service.ListarPorProvaAsync(provaId);
+            return Ok(perguntas);
+        }
+
+        [HttpPut("{id}")]
+        [Authorize(Roles = "admin,professor")]
+        public async Task<IActionResult> AtualizarPergunta(int id, [FromBody] PerguntaRequest request)
+        {
+            var existente = await _service.BuscarPerguntaAsync(id);
+            if (existente == null) return NotFound();
+
+            var erro = await ValidarPosseDaProvaAsync(existente.IdProva);
+            if (erro != null) return erro;
+
+            if (User.IsInRole("professor") && request.IdProva != existente.IdProva)
+            {
+                var erroNovaProva = await ValidarPosseDaProvaAsync(request.IdProva);
+                if (erroNovaProva != null) return erroNovaProva;
+            }
+
+            var pergunta = new Pergunta
+            {
+                Id = id,
+                Titulo = request.Titulo,
+                Descricao = request.Descricao,
+                Pontuacao = request.Pontuacao,
+                IdProva = request.IdProva
+            };
+            var result = await _service.AtualizarPerguntaAsync(pergunta);
+            if (!result) return NotFound();
+
+            return Ok(existente);
         }
     }
-
 }

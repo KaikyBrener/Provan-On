@@ -1,158 +1,71 @@
-﻿using ApiProvaOnline.Model;
-using ApiProvaOnline.Service;
-using Microsoft.AspNetCore.Identity.Data;
+using ApiProvaOnline.Models;
+using ApiProvaOnline.Application.DTOs.Requests;
+using ApiProvaOnline.Application.Services;
+using ApiProvaOnline.Application.Mappings;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ApiProvaOnline.Controllers
 {
-
     [ApiController]
-    [Route("[controller]")]
-    public class ProfessorController : Controller
+    [Route("api/[controller]")]
+    [Authorize(Roles = "admin")]
+    public class ProfessorController : ControllerBase
     {
-        private readonly ProfessorService _service = new ProfessorService();
+        private readonly ProfessorService _service;
 
-        [HttpPost("LoginProfessor")]
-        public IActionResult Login([FromBody] Model.LoginRequest request)
+        public ProfessorController(ProfessorService service)
         {
-            if (string.IsNullOrEmpty(request.Email) || string.IsNullOrEmpty(request.Senha))
-            {
-                return BadRequest(new { mensagem = "Email e senha são obrigatórios." });
-            }
-
-            var professor = _service.LoginProfessor(request.Email, request.Senha);
-
-            if (professor == null)
-            {
-                return Unauthorized(new { mensagem = "Credenciais inválidas." });
-            }
-
-            // Opcional: Remover a senha do retorno
-            professor.Senha = null;
-
-            return Ok(new
-            {
-                sucesso = true,
-                professor = professor
-            });
+            _service = service;
         }
 
-
-
-        [HttpPost("CadastrarProfessor")]
-        public IActionResult CadastrarProfessor([FromBody] Professor professor)
+        // POST: api/Professor
+        [HttpPost]
+        public async Task<IActionResult> CadastrarProfessor([FromBody] Professor professor)
         {
-            try
-            {
-                ProfessorService service = new ProfessorService();
-
-                service.CadastrarProfessor(professor);
-
-                return Ok(professor);
-
-
-            }
-            catch (Exception ex)
-            {
-                return BadRequest("Erro inesperado:" + ex.Message);
-
-            }
+            await _service.CadastrarProfessorAsync(professor);
+            var dto = professor.ToDto();
+            return Created("", dto);
         }
 
-        [HttpDelete("RemoverProfessor")]
-
-        public IActionResult RemoverProfessor(int Id)
+        // DELETE: api/Professor/5
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> RemoverProfessor(int id)
         {
-            try
-            {
-                ProfessorService service = new ProfessorService();
-
-                return Ok(service.RemoverProfessor(Id));
-
-
-
-            }
-            catch (Exception ex)
-            {
-
-                return BadRequest("Erro inesperado:" + ex.Message);
-
-            }
-
-
+            var result = await _service.RemoverProfessorAsync(id);
+            if (!result) return NotFound();
+            return Ok(result);
         }
 
-
-        [HttpGet("BuscarProfessor")]
-
-        public IActionResult BuscarProfessor(int Id)
+        // GET: api/Professor/5
+        [HttpGet("{id}")]
+        public async Task<IActionResult> BuscarProfessor(int id)
         {
-            try
-            {
-                ProfessorService service = new ProfessorService();
-
-                Professor professor = service.BuscarProfessor(Id);
-
-                return Ok(professor);
-
-            }
-            catch (Exception ex)
-            {
-
-                return BadRequest("Erro inesperado:" + ex.Message);
-
-            }
-
+            var professor = await _service.BuscarProfessorAsync(id);
+            if (professor == null) return NotFound();
+            var dto = professor.ToDto();
+            return Ok(dto);
         }
 
-
-
-        [HttpGet("ListarProfessor")]
-
-        public IActionResult ListarProfessor()
+        // GET: api/Professor
+        [HttpGet]
+        public async Task<IActionResult> ListarProfessor()
         {
-            try
-            {
-                ProfessorService service = new ProfessorService();
-
-                List<Professor> professor = service.ListarProfessores();
-
-                return Ok(professor);
-            }
-            catch (Exception ex)
-            {
-
-                return BadRequest("Erro inesperado: " + ex.Message);
-
-            }
-
-
+            var professores = await _service.ListarProfessoresAsync();
+            var dtos = professores.Select(x => x.ToDto());
+            return Ok(dtos);
         }
 
-        [HttpPut("AtualizarProfessor")]
-
-        public IActionResult AtualizarProfessor([FromBody]Professor professor)
+        // PUT: api/Professor/5
+        [HttpPut("{id}")]
+        public async Task<IActionResult> AtualizarProfessor(int id, [FromBody] Professor professor)
         {
-
-            try
-            {
-                ProfessorService service = new ProfessorService();
-
-                service.AtualizarProfessor(professor);
-
-                return Ok(professor);
-
-            }
-            catch (Exception ex)
-            {
-
-                return BadRequest("Erro inesperado: " + ex.Message);
-            }
-        
-        
+            // Garante que o Id no corpo é igual ao da rota
+            professor.Id = id; 
+            var result = await _service.AtualizarProfessorAsync(professor);
+            if (!result) return NotFound();
+            var dto = professor.ToDto();
+            return Ok(dto);
         }
-
     }
-
 }
-     

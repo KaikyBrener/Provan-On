@@ -1,47 +1,82 @@
-# Provan-On
+# Prova-On
 
-Sistema de provas online: API em ASP.NET Core (.NET 8) com MySQL e um front-end estático em HTML/JS.
+Sistema de provas online. O professor cria a prova e compartilha um código de acesso; o aluno entra com nome, data de nascimento e o código, responde e vê a nota depois que a prova encerra.
 
-## Estrutura
+| Pasta | O que é |
+| --- | --- |
+| `ApiProvaOnline/` | API em ASP.NET Core 8, EF Core e MySQL (detalhes no [README da API](ApiProvaOnline/README.md)) |
+| `frontend-next/` | Frontend em Next.js (React + TypeScript) |
+| `docker-compose.yml` | MySQL 8.4 para desenvolvimento local |
+| `dev.ps1` | Sobe banco, API e frontend de uma vez |
+| `docs/` | Relatório de auditoria e roteiro das correções |
 
-- `ApiProvaOnline/` — API REST (controllers de Administrativo, Aluno, Professor, Prova, Pergunta e respostas), com Swagger em `/swagger`.
-- `Prova-On-Web/` — páginas HTML/JS do front-end (publicado na Vercel).
-- `ApiProvaOnline/SQL TEXT BANCO` — script do banco.
-- `Dockerfile` — imagem da API.
+## Como rodar localmente
 
-## Configuração
+### Pré-requisitos
 
-A string de conexão do MySQL **não fica no código**. Defina a variável de ambiente
-`ConnectionStrings__Default` antes de subir a API:
+- [SDK do .NET 8](https://dotnet.microsoft.com/download) ou mais novo
+- [Node.js 20](https://nodejs.org) ou mais novo
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/), para o banco. Sem Docker, veja [Usando um MySQL já instalado](#usando-um-mysql-já-instalado).
 
-```bash
-# Linux/macOS
-export ConnectionStrings__Default="Server=HOST;Port=3306;Database=ProvaOn;Uid=USUARIO;Pwd=SENHA"
+### 1. Senhas do banco
 
-# PowerShell
-$env:ConnectionStrings__Default = "Server=HOST;Port=3306;Database=ProvaOn;Uid=USUARIO;Pwd=SENHA"
+```powershell
+Copy-Item .env.example .env
 ```
 
-No Railway (ou outro serviço), cadastre a mesma variável nas configurações do serviço da API.
-Sem a variável, a API falha com uma mensagem indicando o que falta.
+Troque as duas senhas no `.env`. Ele não vai para o Git.
 
-## Como rodar
+### 2. Segredos da API (uma vez por máquina)
 
-```bash
-cd ApiProvaOnline/ApiProvaOnline
-dotnet run
+Ficam nos user-secrets do .NET, fora do repositório:
+
+```powershell
+cd ApiProvaOnline\ApiProvaOnline
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Port=3306;Database=provaon;User=provaon;Password=<DB_PASSWORD do .env>"
+dotnet user-secrets set "Jwt:Key" "<32 ou mais caracteres aleatórios>"
+dotnet user-secrets set "AllowedOrigins:0" "http://localhost:3000"
+dotnet user-secrets set "Seed:AdminEmail" "admin@local.test"
+dotnet user-secrets set "Seed:AdminPassword" "<senha local, 6 ou mais caracteres>"
+cd ..\..
 ```
 
-Swagger: `http://localhost:5150/swagger`.
+Em Development, a API aplica as migrations sozinha e cria esse administrador se não houver nenhum.
 
-Com Docker:
+### 3. Subir tudo
 
-```bash
-docker build -t provaon-api .
-docker run -p 8080:8080 -e ConnectionStrings__Default="..." provaon-api
+```powershell
+.\dev.ps1
 ```
 
-## Segurança
+O script sobe o MySQL, confere os segredos, prepara o frontend (`npm ci` e `.env.local`) e abre a API e o frontend em duas janelas. Se o Windows bloquear o script, use `powershell -ExecutionPolicy Bypass -File .\dev.ps1`.
 
-Nunca versione senhas, tokens ou strings de conexão. Se uma credencial já foi publicada, troque-a no provedor:
-remover a linha do código não apaga o histórico do Git.
+| Serviço | Endereço |
+| --- | --- |
+| Frontend | http://localhost:3000 |
+| API (Swagger) | http://localhost:5150/swagger |
+
+### 4. Primeiro acesso
+
+1. Entre em http://localhost:3000/login com o admin do passo 2 e cadastre um professor.
+2. Entre como professor, crie uma prova com início, fim e questões, e copie o código de acesso.
+3. Em http://localhost:3000/aluno, entre com nome, data de nascimento e o código.
+4. A nota do aluno aparece depois do horário de fim da prova.
+
+### Usando um MySQL já instalado
+
+Crie o banco e o usuário (MySQL 8 recomendado):
+
+```sql
+CREATE DATABASE provaon;
+CREATE USER 'provaon'@'localhost' IDENTIFIED BY '<senha>';
+GRANT ALL PRIVILEGES ON provaon.* TO 'provaon'@'localhost';
+```
+
+Use essa senha na string de conexão do passo 2 e rode `.\dev.ps1 -SemBanco`.
+
+### Testes
+
+```powershell
+dotnet test ApiProvaOnline\ApiProvaOnline.sln
+cd frontend-next; npx tsc --noEmit; npm run lint
+```

@@ -1,170 +1,195 @@
-﻿using System.ComponentModel.DataAnnotations;
-using System.Xml;
-using System.Xml.Serialization;
-using ApiProvaOnline.Model;
-using ApiProvaOnline.Service;
+using ApiProvaOnline.Models;
+using ApiProvaOnline.Application.Services;
+using ApiProvaOnline.Application.DTOs.Requests;
+using ApiProvaOnline.Application.DTOs.Responses;
+using ApiProvaOnline.Infrastructure.Security;
+using Microsoft.AspNetCore.Cors;
+using ApiProvaOnline.Application.Mappings;
 using Microsoft.AspNetCore.Mvc;
-using MySql.Data.MySqlClient;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Security.Claims;
 
 namespace ApiProvaOnline.Controllers
 {
-    public class ProvaController : Controller
+    [EnableCors("PermitirLocalhost")]
+    [ApiController]
+    [Route("api/[controller]")]
+    [Authorize(Roles = "admin,professor")]
+    public class ProvaController : ControllerBase
     {
+        private readonly ProvaService _service;
+        private readonly AlunoService _alunoService;
+        private readonly TokenService _tokenService;
 
-        [HttpPost("CadastrarProva")]
-        public IActionResult CadastrarProva([FromBody] Prova prova)
+        public ProvaController(ProvaService service, AlunoService alunoService,
+            TokenService tokenService)
         {
-            try
-            {
-                ProvaService service = new ProvaService();
-
-                service.CadastrarProva(prova);
-
-                return Ok(prova);
-            }
-            catch (Exception ex)
-            {
-                return BadRequest("Erro inesperado: " + ex.Message);
-            }
-
+            _service = service;
+            _alunoService = alunoService;
+            _tokenService = tokenService;
         }
 
-
-        [HttpDelete("RemoverProva")]
-        public IActionResult RemoverProva(int Id)
+        [HttpPost]
+        public async Task<IActionResult> CadastrarProva([FromBody] ProvaRequest request)
         {
-            try
+            var prova = new Prova
             {
-                ProvaService service = new ProvaService();
+                Titulo = request.Titulo,
+                DataHoraInicio = request.DataHoraInicio,
+                DataHoraFim = request.DataHoraFim,
+                IdProfessor = request.IdProfessor
+            };
 
-                bool Resultado = service.RemoverProva(Id);
+            // Professor só pode criar prova para si mesmo
+            if (User.IsInRole("professor"))
+            {
+                if (!int.TryParse(User.FindFirstValue("Id"), out var profId))
+                    return Unauthorized();
+                prova.IdProfessor = profId;
+            }
+            else if (prova.IdProfessor <= 0)
+            {
+                return BadRequest(new { message = "Informe o professor da prova." });
+            }
 
-                if (Resultado)
+            await _service.CadastrarProvaAsync(prova);
+            var dto = prova.ToDto();
+            return Created("", dto);
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> RemoverProva(int id)
+        {
+            if (User.IsInRole("professor"))
+            {
+                var prova = await _service.BuscarProvaAsync(id);
+                if (prova == null) return NotFound();
+                if (!int.TryParse(User.FindFirstValue("Id"), out var professorId) || prova.IdProfessor != professorId)
+                    return Forbid();
+            }
+
+            bool resultado = await _service.RemoverProvaAsync(id);
+            if (resultado) return Ok(resultado);
+            return NotFound();
+        }
+
+        [HttpGet("{id}")]
+        [AllowAnonymous]
+        public async Task<IActionResult> BuscarProva(int id)
+        {
+            var prova = await _service.BuscarProvaAsync(id);
+            if (prova == null) return NotFound();
+            var dto = prova.ToDto();
+            
+            if (!User.Identity.IsAuthenticated || User.IsInRole("aluno"))
+            {
+                dto.Codigo = ""; // Não expor o código de acesso
+            }
+
+            return Ok(dto);
+        }
+
+        [HttpGet]
+        [Authorize(Roles = "admin")]
+        public async Task<IActionResult> ListarProva()
+        {
+            var provas = await _service.ListarProvaAsync();
+            var dtos = provas.Select(x => x.ToDto());
+            return Ok(dtos);
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> AtualizarProva(int id, [FromBody] ProvaRequest request)
+        {
+            var existente = await _service.BuscarProvaAsync(id);
+            if (existente == null) return NotFound();
+
+            var idProfessor = request.IdProfessor > 0 ? request.IdProfessor : existente.IdProfessor;
+            if (User.IsInRole("professor"))
+            {
+                if (!int.TryParse(User.FindFirstValue("Id"), out var professorId) || existente.IdProfessor != professorId)
+                    return Forbid();
+                idProfessor = professorId; // Não permite trocar o professor dono
+            }
+
+            var prova = new Prova
+            {
+                Id = id,
+                Titulo = request.Titulo,
+                DataHoraInicio = request.DataHoraInicio,
+                DataHoraFim = request.DataHoraFim,
+                IdProfessor = idProfessor
+            };
+
+            var result = await _service.AtualizarProvaAsync(prova);
+            if (!result) return NotFound();
+            var atualizada = await _service.BuscarProvaAsync(id);
+            return Ok(atualizada!.ToDto());
+        }
+
+        [HttpGet("Professor/{professorId}")]
+        public async Task<IActionResult> ListarProvasProfessor(int professorId)
+        {
+            // Professor só pode listar suas próprias provas
+            if (User.IsInRole("professor"))
+            {
+                if (!int.TryParse(User.FindFirstValue("Id"), out var jwtProfId) || jwtProfId != professorId)
+                    return Forbid();
+            }
+
+            var provas = await _service.ListarProvasProfessorAsync(professorId);
+            var dtos = provas.Select(x => x.ToDto());
+            return Ok(dtos);
+        }
+
+        [HttpGet("Codigo/{codigo}")]
+        public async Task<IActionResult> BuscarProvaPorCodigo(string codigo)
+        {
+            var prova = await _service.BuscarProvaPorCodigoAsync(codigo);
+            if (prova == null) return NotFound(new { message = "Código de acesso inválido." });
+            var dto = prova.ToDto();
+            return Ok(dto);
+        }
+
+        [HttpPost("Entrar")]
+        [AllowAnonymous]
+        [EnableRateLimiting("entrar-prova")]
+        public async Task<IActionResult> Entrar([FromBody] EntrarProvaRequest request)
+        {
+            var prova = await _service.BuscarProvaPorCodigoAsync(request.CodigoProva);
+            if (prova == null) return NotFound(new { message = "Código de prova inválido." });
+
+            var agora = DateTime.UtcNow;
+            if (agora < prova.DataHoraInicio || agora > prova.DataHoraFim)
+                return BadRequest(new { message = "A prova não está no período de realização." });
+
+            var aluno = await _alunoService.BuscarPorNomeDataNascimentoProvaAsync(
+                request.Nome, request.DataNascimento, prova.Id);
+
+            if (aluno == null)
+            {
+                aluno = new Aluno
                 {
-
-                    return Ok(Resultado);
-                }
-                else
-                {
-
-                    return NotFound();
-                }
+                    Nome = request.Nome,
+                    DataNascimento = request.DataNascimento,
+                    IdProva = prova.Id,
+                    DataHoraRegistro = DateTime.UtcNow
+                };
+                await _alunoService.CadastrarAlunoAsync(aluno);
             }
-            catch (Exception ex)
+
+            // Gera token JWT de sessão para o aluno (vinculado ao alunoId e provaId)
+            var token = _tokenService.GenerateTokenAluno(aluno.Id, prova.Id, aluno.Nome);
+
+            return Ok(new
             {
-
-                return BadRequest("Erro inesperado: " + ex.Message);
-
-            }
-        
-        
-        
+                alunoId = aluno.Id,
+                provaId = prova.Id,
+                titulo = prova.Titulo,
+                totalQuestoes = prova.PerguntasObjetivas.Count,
+                token // JWT de sessão do aluno
+            });
         }
-
-
-
-
-        [HttpGet("BuscarProva")]
-
-        public IActionResult BuscarProva(int Id)
-        {
-            try
-            {
-                ProvaService service = new ProvaService();
-
-                Prova prova = service.BuscarProva(Id);
-
-                return Ok(prova);
-            }
-            catch (Exception ex)
-            {
-                return BadRequest("Erro inesperado: " + ex.Message);
-            }
-        
-        
-        }
-
-        [HttpGet("ListarProva")]
-
-        public IActionResult ListarProva()
-        {
-
-            try
-            {
-                ProvaService service = new ProvaService();
-
-                List<Prova> prova = service.ListarProva();
-
-                return Ok(prova);
-            }
-            catch (Exception ex)
-            {
-
-                return BadRequest("Erro inesperado: " + ex.Message);
-
-            }
-        
-        }
-
-
-        [HttpPut("AtualizarProva")]
-
-        public IActionResult AtualizarProva([FromBody]Prova prova)
-        {
-            try
-            {
-                ProvaService service = new ProvaService();
-
-                service.AtualizarProva(prova);
-
-                return Ok(prova);
-
-            }
-            catch (Exception ex)
-            {
-                return BadRequest("Erro inesperado: " + ex.Message);
-            }
-        
-        
-        }
-
-
-        [HttpGet("ListarProvasProfessor/{professorId}")]
-        public IActionResult ListarProvasProfessor(int professorId)
-        {
-            var provas = new List<ProvasProfessorDTO>();
-
-            try
-            {
-                using var conn = DbConnection.GetConnection();
-                string sql = "SELECT id, titulo, dataHoraRegistro, codigo FROM Prova WHERE idProfessor = @idProfessor";
-
-                using var cmd = new MySqlCommand(sql, conn);
-                cmd.Parameters.AddWithValue("@idProfessor", professorId);
-
-                using var reader = cmd.ExecuteReader();
-
-                while (reader.Read())
-                {
-                    provas.Add(new ProvasProfessorDTO
-                    {
-                        Id = reader.GetInt32("id"),
-                        Titulo = reader.GetString("titulo"),
-                        DataHoraRegistro = reader.GetDateTime("dataHoraRegistro"),
-                        Codigo = reader.GetString("codigo")
-                    });
-                }
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Erro ao listar provas: {ex.Message}");
-            }
-
-            return Ok(provas);
-        }
-
     }
-
-
 }
-

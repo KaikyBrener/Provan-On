@@ -1,160 +1,163 @@
-﻿using ApiProvaOnline.Model;
-using ApiProvaOnline.Service;
+using ApiProvaOnline.Models;
+using ApiProvaOnline.Application.DTOs.Requests;
+using ApiProvaOnline.Application.DTOs;
+using ApiProvaOnline.Application.DTOs.Responses;
+using ApiProvaOnline.Application.Services;
+using ApiProvaOnline.Application.Mappings;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace ApiProvaOnline.Controllers
 {
     [ApiController]
-    [Route("[controller]")]
-    public class AlunoController : Controller
+    [Route("api/[controller]")]
+    [Authorize(Roles = "admin,professor")]
+    public class AlunoController : ControllerBase
     {
-        [HttpPost("CadastrarAluno")]
-        public IActionResult CadastrarAluno([FromBody] Aluno aluno)
+        private readonly AlunoService _service;
+        private readonly ProvaService _provaService;
+
+        public AlunoController(AlunoService service, ProvaService provaService)
         {
-            try
-            {
-                AlunoService service = new AlunoService();
-
-                service.CadastrarAluno(aluno);
-
-                return Ok(aluno);
-
-            }
-            catch (Exception ex)
-            {
-
-                return BadRequest("Erro inesperado:" + ex.Message);
-            }
-
-        }
-        [HttpDelete("RemoverAluno")]
-
-        public IActionResult RemoverAluno(int id)
-        {
-            try
-            {
-                AlunoService service = new AlunoService();
-
-                bool resultado = service.RemoverAluno(id);
-
-                if (resultado)
-                {
-
-                    return Ok("O Aluno foi removido");
-
-                }
-                else
-                {
-                    return BadRequest("O Aluno não foi encontrado");
-
-                }
-
-
-            }
-            catch (Exception ex)
-            {
-                return BadRequest("Erro inesperado:" + ex.Message);
-
-            }
-
-
+            _service = service;
+            _provaService = provaService;
         }
 
-        [HttpGet("BuscarAluno")]
-
-        public IActionResult BuscarAluno(int id)
+        private async Task<IActionResult?> ValidarPosseDaProvaAsync(int provaId)
         {
-            try
-            {
-                AlunoService service = new AlunoService();
+            if (!User.IsInRole("professor")) return null;
 
-                Aluno aluno = service.BuscarAluno(id);
+            if (!int.TryParse(User.FindFirstValue("Id"), out var tokenProfessorId))
+                return Unauthorized();
 
-                return Ok(aluno);
+            var prova = await _provaService.BuscarProvaAsync(provaId);
+            if (prova == null)
+                return NotFound(new { message = "Prova não encontrada." });
 
-            }
-            catch (Exception ex)
-            {
-                return BadRequest("Erro inesperado:" + ex.Message);
+            if (prova.IdProfessor != tokenProfessorId)
+                return Forbid();
 
-            }
-
+            return null;
         }
 
-        [HttpGet("ListarAlunos")]
-
-        public IActionResult ListarAlunos()
+        [HttpPost]
+        public async Task<IActionResult> CadastrarAluno([FromBody] AlunoRequest request)
         {
+            if (request.IdProva is not > 0)
+                return BadRequest(new { message = "A prova é obrigatória." });
 
-            try
+            var erro = await ValidarPosseDaProvaAsync(request.IdProva.Value);
+            if (erro != null) return erro;
+
+            var aluno = new Aluno
             {
-                AlunoService service = new AlunoService();
+                Nome = request.Nome,
+                DataNascimento = request.DataNascimento.Date,
+                IdProva = request.IdProva.Value
+            };
 
-                List<Aluno> alunos = service.ListarAluno();
-
-                return Ok(alunos);
-            }
-            catch (Exception ex)
-            {
-
-                return BadRequest("Erro inesperado:" + ex.Message);
-
-            }
-
-
-        }
-        [HttpPut("AtualizarAluno")]
-
-        public IActionResult AtualizarAluno(Aluno alunos)
-        {
-
-            try
-            {
-                AlunoService service = new AlunoService();
-
-                service.AtualizarAluno(alunos);
-
-                return Ok(alunos);
-
-
-            }
-            catch (Exception ex)
-            {
-
-                return BadRequest("Erro inesperado:" + ex.Message);
-            }
-
-
+            await _service.CadastrarAlunoAsync(aluno);
+            var dto = aluno.ToDto();
+            return Created("", dto);
         }
 
-        [HttpGet("Historico")]
-        public ActionResult<List<HistoricoAlunoDTO>> ObterHistorico(int id)
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> RemoverAluno(int id)
         {
-            try
-            {
-                AlunoService service = new AlunoService();
+            var aluno = await _service.BuscarAlunoAsync(id);
+            if (aluno == null)
+                return BadRequest("O aluno não foi encontrado");
 
-               
-                HistoricoAlunoDTO dto = new HistoricoAlunoDTO { id = id };
+            var erro = await ValidarPosseDaProvaAsync(aluno.IdProva);
+            if (erro != null) return erro;
 
-              
-                List<HistoricoAlunoDTO> historico = service.HistoricoDeAluno(dto);
+            var resultado = await _service.RemoverAlunoAsync(id);
+            if (resultado)
+                return Ok("O aluno foi removido");
 
-                if (historico == null || historico.Count == 0)
-                {
-                    return NotFound("Nenhum histórico encontrado para o aluno.");
-                }
-
-                return Ok(historico);
-            }
-            catch (Exception ex)
-            {
-                return BadRequest("Erro inesperado: " + ex.Message);
-            }
+            return BadRequest("O aluno não foi encontrado");
         }
 
+        [HttpGet("{id}")]
+        public async Task<IActionResult> BuscarAluno(int id)
+        {
+            var aluno = await _service.BuscarAlunoAsync(id);
+            if (aluno == null) return NotFound();
 
+            var erro = await ValidarPosseDaProvaAsync(aluno.IdProva);
+            if (erro != null) return erro;
+
+            var dto = aluno.ToDto();
+            return Ok(dto);
+        }
+
+        [HttpGet]
+        [Authorize(Roles = "admin")]
+        public async Task<IActionResult> ListarAlunos()
+        {
+            var alunos = await _service.ListarAlunoAsync();
+            var dtos = alunos.Select(x => x.ToDto());
+            return Ok(dtos);
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> AtualizarAluno(int id, [FromBody] AlunoRequest request)
+        {
+            var existente = await _service.BuscarAlunoAsync(id);
+            if (existente == null) return NotFound();
+
+            var erro = await ValidarPosseDaProvaAsync(existente.IdProva);
+            if (erro != null) return erro;
+
+            var idProva = request.IdProva ?? existente.IdProva;
+            if (User.IsInRole("professor") && idProva != existente.IdProva)
+            {
+                var erroNovaProva = await ValidarPosseDaProvaAsync(idProva);
+                if (erroNovaProva != null) return erroNovaProva;
+            }
+
+            var aluno = new Aluno
+            {
+                Id = id,
+                Nome = request.Nome,
+                DataNascimento = request.DataNascimento.Date,
+                IdProva = idProva
+            };
+            var result = await _service.AtualizarAlunoAsync(aluno);
+            if (!result) return NotFound();
+
+            return Ok(existente.ToDto());
+        }
+
+        [HttpGet("{id}/Historico")]
+        public async Task<IActionResult> ObterHistorico(int id)
+        {
+            var aluno = await _service.BuscarAlunoAsync(id);
+            if (aluno == null)
+                return NotFound("Nenhum histórico encontrado para o aluno.");
+
+            var erro = await ValidarPosseDaProvaAsync(aluno.IdProva);
+            if (erro != null) return erro;
+
+            var historico = await _service.HistoricoDeAlunoAsync(id);
+            var lista = historico.ToList();
+
+            if (lista.Count == 0)
+                return NotFound("Nenhum histórico encontrado para o aluno.");
+
+            return Ok(lista);
+        }
+
+        [HttpGet("Prova/{provaId}")]
+        public async Task<IActionResult> ListarAlunosPorProva(int provaId)
+        {
+            var erro = await ValidarPosseDaProvaAsync(provaId);
+            if (erro != null) return erro;
+
+            var alunos = await _service.ListarPorProvaAsync(provaId);
+            var dtos = alunos.Select(x => x.ToDto());
+            return Ok(dtos);
+        }
     }
-
 }
-

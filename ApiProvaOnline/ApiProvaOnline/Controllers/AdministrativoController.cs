@@ -1,140 +1,65 @@
-﻿using ApiProvaOnline.Model;
-using ApiProvaOnline.Service;
+using Microsoft.AspNetCore.Authorization;
+using ApiProvaOnline.Models;
+using ApiProvaOnline.Application.Services;
+using ApiProvaOnline.Application.Mappings;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ApiProvaOnline.Controllers
 {
-
     [ApiController]
-    [Route("[controller]")]
-
-
-    public class AdministrativoController : Controller
+    [Route("api/[controller]")]
+    [Authorize(Roles = "admin")]
+    public class AdministrativoController : ControllerBase
     {
+        private readonly AdministrativoService _service;
 
-        [HttpPost("CadastrarAdministrativo")]
-        public IActionResult CadastrarAdministrativo([FromBody] Administrativo administrativo)
+        public AdministrativoController(AdministrativoService service)
         {
-            try
-            {
-
-                AdministrativoService service = new AdministrativoService();
-
-                service.CadastrarAdministrativo(administrativo);
-
-                return Ok(administrativo);
-
-            }
-            catch (Exception ex)
-            {
-
-                return BadRequest("Erro inesperado: " + ex.Message);
-            }
+            _service = service;
         }
 
-        [HttpDelete ("RemoverAdministrativo")]
-
-        public IActionResult RemoverAdministrativo(int Id)
+        [HttpPost]
+        public async Task<IActionResult> CadastrarAdministrativo([FromBody] Administrativo administrativo)
         {
-
-            try
-            {
-
-                AdministrativoService service =new AdministrativoService();
-
-                bool Resultado = service.RemoverAdministrativo(Id);
-
-                if (Resultado)
-                {
-                    return Ok("Alteração realizada com sucesso!");
-                }
-                else
-                {
-                    return NotFound("Administrador não encontrado.");
-                }
-
-            }
-            catch (Exception ex)
-            {
-
-                return BadRequest("Erro inesperado:" + ex.Message);
-
-            }
-
+            await _service.CadastrarAdministrativoAsync(administrativo);
+            var dto = administrativo.ToDto();
+            return Created("", dto);
         }
 
-
-        [HttpGet("BuscarAdministrativo")]
-
-        public IActionResult BuscarAdministrativo(int Id)
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> RemoverAdministrativo(int id)
         {
-
-            try
-            {
-
-                AdministrativoService service = new AdministrativoService();
-
-                Administrativo administrativo = service.BuscarAdministrativo(Id);
-
-                return Ok(administrativo);
-
-
-            }
-            catch (Exception ex)
-            {
-
-                return BadRequest("Erro inesperado: " + ex.Message);
-            }
-
+            bool resultado = await _service.RemoverAdministrativoAsync(id);
+            if (resultado)
+                return Ok("Alteração realizada com sucesso!");
+            else
+                return NotFound("Administrador não encontrado.");
         }
 
-        [HttpGet("ListarAdministrativo")]
-
-        public IActionResult ListarAdministrativo()
+        [HttpGet("{id}")]
+        public async Task<IActionResult> BuscarAdministrativo(int id)
         {
-
-            try
-            {
-
-                AdministrativoService service = new AdministrativoService();
-
-                List<Administrativo> administrativo = service.ListarAdministrativo();
-
-                return Ok(administrativo);
-
-
-            }
-            catch (Exception ex)
-            {
-
-                return BadRequest("Erro inesperado: " + ex.Message);
-            }
-
+            var administrativo = await _service.BuscarAdministrativoAsync(id);
+            if (administrativo == null) return NotFound();
+            var dto = administrativo.ToDto();
+            return Ok(dto);
         }
 
-        [HttpPut("AtualizarAdministrativo")]
-
-        public IActionResult AtualizarAdministrativo([FromBody] Administrativo administrativo)
+        [HttpGet]
+        public async Task<IActionResult> ListarAdministrativo()
         {
-
-            try
-            {
-
-                AdministrativoService service = new AdministrativoService();
-
-                service.AtualizarAdministrativo(administrativo);
-
-                return Ok(administrativo);
-
-
-            }
-            catch (Exception ex)
-            {
-
-                return BadRequest("Erro inesperado: " + ex.Message);
-            }
-
+            var administrativos = await _service.ListarAdministrativoAsync();
+            var dtos = administrativos.Select(x => x.ToDto());
+            return Ok(dtos);
         }
 
+        [HttpPut("{id}")]
+        public async Task<IActionResult> AtualizarAdministrativo(int id, [FromBody] Administrativo administrativo)
+        {
+            administrativo.Id = id;
+            await _service.AtualizarAdministrativoAsync(administrativo);
+            var dto = administrativo.ToDto();
+            return Ok(dto);
+        }
     }
 }
