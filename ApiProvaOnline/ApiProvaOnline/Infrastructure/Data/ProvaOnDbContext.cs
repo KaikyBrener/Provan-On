@@ -22,14 +22,17 @@ namespace ApiProvaOnline.Infrastructure.Data
             base.OnModelCreating(modelBuilder);
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(ProvaOnDbContext).Assembly);
 
-            // Horários são gravados em UTC. Na leitura, marca o DateTime como UTC para
-            // o JSON sair com "Z" e o navegador converter para o fuso do usuário.
+            // Horários são gravados em UTC (timestamptz no PostgreSQL). O Npgsql recusa
+            // DateTime com Kind Unspecified nessas colunas, então um valor sem fuso
+            // é tratado como UTC, que é como o MySQL já guardava.
+            // Na leitura, marca o DateTime como UTC para o JSON sair com "Z" e o
+            // navegador converter para o fuso do usuário.
             // DataNascimento fica de fora: é uma data, não um instante.
             var utc = new ValueConverter<DateTime, DateTime>(
-                v => v.Kind == DateTimeKind.Local ? v.ToUniversalTime() : v,
+                v => ParaUtc(v),
                 v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
             var utcNullable = new ValueConverter<DateTime?, DateTime?>(
-                v => v.HasValue && v.Value.Kind == DateTimeKind.Local ? v.Value.ToUniversalTime() : v,
+                v => v.HasValue ? ParaUtc(v.Value) : v,
                 v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v);
 
             foreach (var entityType in modelBuilder.Model.GetEntityTypes())
@@ -45,6 +48,13 @@ namespace ApiProvaOnline.Infrastructure.Data
                 }
             }
         }
+
+        private static DateTime ParaUtc(DateTime valor) => valor.Kind switch
+        {
+            DateTimeKind.Local => valor.ToUniversalTime(),
+            DateTimeKind.Unspecified => DateTime.SpecifyKind(valor, DateTimeKind.Utc),
+            _ => valor
+        };
 
         public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
