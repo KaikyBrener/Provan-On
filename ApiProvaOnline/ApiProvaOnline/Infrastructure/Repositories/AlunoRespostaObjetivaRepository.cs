@@ -19,8 +19,11 @@ namespace ApiProvaOnline.Infrastructure.Repositories
 
         public async Task<IEnumerable<AlunoRespostaObjetiva>> GetByProvaIdAsync(int provaId)
         {
+            // Aluno e Prova entram para a lista de notas mostrar o nome e o título.
             return await _context.AlunoRespostasObjetivas
+                .Include(ar => ar.Aluno)
                 .Include(ar => ar.PerguntaObjetiva)
+                    .ThenInclude(p => p!.Prova)
                 .Where(ar => ar.PerguntaObjetiva!.IdProva == provaId)
                 .ToListAsync();
         }
