@@ -1,0 +1,8 @@
+# O Dockerfile só usa ApiProvaOnline/; o resto não precisa ir para o build.
+frontend-next/
+docs/
+**/bin/
+**/obj/
+**/Logs/
+.env
+*.png
