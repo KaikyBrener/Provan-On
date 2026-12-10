@@ -4,23 +4,22 @@
 # o que facilita depurar. Veja "Como rodar localmente" no README.
 services:
   db:
-    image: mysql:8.4
-    container_name: provaon-mysql
+    image: postgres:17
+    container_name: provaon-postgres
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: provaon
-      MYSQL_USER: provaon
-      MYSQL_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no arquivo .env}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Defina DB_ROOT_PASSWORD no arquivo .env}
+      POSTGRES_DB: provaon
+      POSTGRES_USER: provaon
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no arquivo .env}
     ports:
-      - "3306:3306"
+      - "5432:5432"
     volumes:
-      - provaon-mysql-data:/var/lib/mysql
+      - provaon-postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
+      test: ["CMD-SHELL", "pg_isready -U provaon -d provaon"]
       interval: 5s
       timeout: 3s
       retries: 20
 
 volumes:
-  provaon-mysql-data:
+  provaon-postgres-data:
