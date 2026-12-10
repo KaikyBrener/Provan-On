@@ -10,7 +10,9 @@ namespace ApiProvaOnline.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize(Roles = "admin,professor")]
+    // Os papéis ficam em cada action: com Roles na classe, o [Authorize] da action
+    // seria somado (E) e o aluno nunca acessaria ListarPorProva.
+    [Authorize]
     public class PerguntaObjetivaController : ControllerBase
     {
         private readonly PerguntaObjetivaService _service;
@@ -54,6 +56,7 @@ namespace ApiProvaOnline.Controllers
         };
 
         [HttpPost]
+        [Authorize(Roles = "admin,professor")]
         public async Task<IActionResult> CadastrarPerguntaObjetiva([FromBody] PerguntaObjetivaRequest request)
         {
             var erro = await ValidarPosseDaProvaAsync(request.IdProva);
@@ -66,6 +69,7 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = "admin,professor")]
         public async Task<IActionResult> RemoverPerguntaObjetiva(int id)
         {
             var pergunta = await _service.BuscarPerguntaObjetivaAsync(id);
@@ -82,6 +86,7 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpGet("{id}")]
+        [Authorize(Roles = "admin,professor")]
         public async Task<IActionResult> BuscarPerguntaObjetiva(int id)
         {
             var pergunta = await _service.BuscarPerguntaObjetivaAsync(id);
@@ -138,6 +143,7 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpPut("{id}")]
+        [Authorize(Roles = "admin,professor")]
         public async Task<IActionResult> AtualizarPerguntaObjetiva(
             int id, [FromBody] PerguntaObjetivaRequest request)
         {
