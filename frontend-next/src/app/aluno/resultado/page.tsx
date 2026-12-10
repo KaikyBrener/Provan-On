@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, Suspense } from "react";
+import { useSessionStorage } from "@/lib/hooks";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { alunoRespostaObjetivaService } from "@/services/aluno-resposta-objetiva.service";
@@ -12,29 +13,26 @@ function ResultadoContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   
-  const [alunoId, setAlunoId] = useState<string | null>(null);
-  const [provaId, setProvaId] = useState<string | null>(null);
+  const sessaoAlunoId = useSessionStorage("alunoId");
+  const sessaoProvaId = useSessionStorage("provaId");
+  const alunoId = searchParams.get("alunoId") || sessaoAlunoId;
+  const provaId = searchParams.get("provaId") || sessaoProvaId;
 
   useEffect(() => {
-    const urlAlunoId = searchParams.get("alunoId");
-    const urlProvaId = searchParams.get("provaId");
-    
-    const sAlunoId = urlAlunoId || sessionStorage.getItem("alunoId");
-    const sProvaId = urlProvaId || sessionStorage.getItem("provaId");
+    // Lê direto do storage: na primeira renderização (hidratação) o hook ainda devolve null.
+    const sAlunoId = searchParams.get("alunoId") || sessionStorage.getItem("alunoId");
+    const sProvaId = searchParams.get("provaId") || sessionStorage.getItem("provaId");
 
     if (!sAlunoId || !sProvaId) {
       router.push("/aluno");
-      return;
     }
-
-    setAlunoId(sAlunoId);
-    setProvaId(sProvaId);
   }, [searchParams, router]);
 
-  const { data: pontuacao, isLoading: loadingPontuacao } = useQuery({
+  const { data: pontuacao, isLoading: loadingPontuacao, error: erroPontuacao, refetch } = useQuery({
     queryKey: ["pontuacao", alunoId, provaId],
     queryFn: () => alunoRespostaObjetivaService.pontuacaoAluno(alunoId!, provaId!),
     enabled: !!alunoId && !!provaId,
+    retry: false,
   });
 
   const { data: prova, isLoading: loadingProva } = useQuery({
@@ -47,6 +45,33 @@ function ResultadoContent() {
     return (
       <div className="flex justify-center items-center h-64">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  // A API só libera a nota depois do fim da prova (403 com o horário de liberação).
+  const respostaErro = (erroPontuacao as { response?: { status?: number; data?: { disponivelEm?: string } } } | null)?.response;
+  if (respostaErro?.status === 403) {
+    const disponivelEm = respostaErro.data?.disponivelEm;
+    return (
+      <div className="max-w-3xl mx-auto">
+        <div className="bg-surface rounded-2xl shadow-xl border border-border p-8 md:p-12 text-center">
+          <CheckCircle2 className="mx-auto text-emerald-500 mb-4" size={48} />
+          <h2 className="text-2xl font-bold text-text-main mb-2">
+            {prova?.titulo || "Prova enviada"}
+          </h2>
+          <p className="text-text-muted mb-6">
+            Suas respostas foram enviadas. A nota fica disponível depois que a prova encerrar
+            {disponivelEm ? `, às ${new Date(disponivelEm).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}` : ""}.
+          </p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="px-6 py-3 bg-primary hover:bg-primary-hover text-white rounded-xl font-medium transition-colors"
+          >
+            Ver nota novamente
+          </button>
+        </div>
       </div>
     );
   }

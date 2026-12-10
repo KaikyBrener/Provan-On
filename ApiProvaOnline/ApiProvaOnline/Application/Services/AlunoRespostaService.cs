@@ -26,7 +26,7 @@ namespace ApiProvaOnline.Application.Services
             if (jaRespondeu)
                 throw new InvalidOperationException("O aluno já respondeu esta questão.");
 
-            alunoResposta.DataHoraRegistro = DateTime.Now;
+            alunoResposta.DataHoraRegistro = DateTime.UtcNow;
             await _repository.AddAsync(alunoResposta);
             await _unitOfWork.CommitAsync();
         }
@@ -46,16 +46,13 @@ namespace ApiProvaOnline.Application.Services
             return await _repository.GetByIdAsync(id);
         }
 
-        public async Task<bool> AtualizarAlunoRespostaAsync(AlunoResposta alunoResposta)
+        /// <summary>Correção da resposta discursiva pelo professor. A resposta do aluno não muda.</summary>
+        public async Task<bool> AtualizarPontuacaoAsync(int id, double pontuacaoFinal)
         {
-            var existente = await _repository.GetByIdAsync(alunoResposta.Id);
+            var existente = await _repository.GetByIdAsync(id);
             if (existente == null) return false;
 
-            existente.IdAluno = alunoResposta.IdAluno;
-            existente.IdPergunta = alunoResposta.IdPergunta;
-            existente.Resposta = alunoResposta.Resposta;
-            existente.PontuacaoFinal = alunoResposta.PontuacaoFinal;
-            existente.DataHoraRegistro = alunoResposta.DataHoraRegistro;
+            existente.PontuacaoFinal = pontuacaoFinal;
 
             _repository.Update(existente);
             await _unitOfWork.CommitAsync();

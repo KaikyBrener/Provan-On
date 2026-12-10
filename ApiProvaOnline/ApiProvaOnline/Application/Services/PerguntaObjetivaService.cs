@@ -16,7 +16,7 @@ namespace ApiProvaOnline.Application.Services
 
         public async Task CadastrarPerguntaObjetivaAsync(PerguntaObjetiva perguntaObjetiva)
         {
-            perguntaObjetiva.DataHoraRegistro = DateTime.Now;
+            perguntaObjetiva.DataHoraRegistro = DateTime.UtcNow;
             await _repository.AddAsync(perguntaObjetiva);
             await _unitOfWork.CommitAsync();
         }
@@ -60,7 +60,6 @@ namespace ApiProvaOnline.Application.Services
             existente.OpcaoD = perguntaObjetiva.OpcaoD;
             existente.OpcaoCorreta = perguntaObjetiva.OpcaoCorreta;
             existente.Pontuacao = perguntaObjetiva.Pontuacao;
-            existente.DataHoraRegistro = perguntaObjetiva.DataHoraRegistro;
             existente.IdProva = perguntaObjetiva.IdProva;
 
             _repository.Update(existente);

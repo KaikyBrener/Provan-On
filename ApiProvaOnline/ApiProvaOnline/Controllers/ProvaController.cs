@@ -4,6 +4,7 @@ using ApiProvaOnline.Application.DTOs.Requests;
 using ApiProvaOnline.Application.DTOs.Responses;
 using ApiProvaOnline.Infrastructure.Security;
 using Microsoft.AspNetCore.Cors;
+using ApiProvaOnline.Application.Mappings;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
@@ -20,22 +21,25 @@ namespace ApiProvaOnline.Controllers
         private readonly ProvaService _service;
         private readonly AlunoService _alunoService;
         private readonly TokenService _tokenService;
-        private readonly AutoMapper.IMapper _mapper;
 
         public ProvaController(ProvaService service, AlunoService alunoService,
-            TokenService tokenService, AutoMapper.IMapper mapper)
+            TokenService tokenService)
         {
             _service = service;
             _alunoService = alunoService;
             _tokenService = tokenService;
-            _mapper = mapper;
         }
 
         [HttpPost]
-        public async Task<IActionResult> CadastrarProva([FromBody] Prova prova)
+        public async Task<IActionResult> CadastrarProva([FromBody] ProvaRequest request)
         {
-            if (prova.DataHoraInicio >= prova.DataHoraFim)
-                return BadRequest(new { message = "A data/hora de início deve ser anterior à data/hora de fim." });
+            var prova = new Prova
+            {
+                Titulo = request.Titulo,
+                DataHoraInicio = request.DataHoraInicio,
+                DataHoraFim = request.DataHoraFim,
+                IdProfessor = request.IdProfessor
+            };
 
             // Professor só pode criar prova para si mesmo
             if (User.IsInRole("professor"))
@@ -44,9 +48,13 @@ namespace ApiProvaOnline.Controllers
                     return Unauthorized();
                 prova.IdProfessor = profId;
             }
+            else if (prova.IdProfessor <= 0)
+            {
+                return BadRequest(new { message = "Informe o professor da prova." });
+            }
 
             await _service.CadastrarProvaAsync(prova);
-            var dto = _mapper.Map<ProvaDTO>(prova);
+            var dto = prova.ToDto();
             return Created("", dto);
         }
 
@@ -72,7 +80,7 @@ namespace ApiProvaOnline.Controllers
         {
             var prova = await _service.BuscarProvaAsync(id);
             if (prova == null) return NotFound();
-            var dto = _mapper.Map<ProvaDTO>(prova);
+            var dto = prova.ToDto();
             
             if (!User.Identity.IsAuthenticated || User.IsInRole("aluno"))
             {
@@ -87,31 +95,37 @@ namespace ApiProvaOnline.Controllers
         public async Task<IActionResult> ListarProva()
         {
             var provas = await _service.ListarProvaAsync();
-            var dtos = _mapper.Map<IEnumerable<ProvaDTO>>(provas);
+            var dtos = provas.Select(x => x.ToDto());
             return Ok(dtos);
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> AtualizarProva(int id, [FromBody] Prova prova)
+        public async Task<IActionResult> AtualizarProva(int id, [FromBody] ProvaRequest request)
         {
-            prova.Id = id;
+            var existente = await _service.BuscarProvaAsync(id);
+            if (existente == null) return NotFound();
 
-            if (prova.DataHoraInicio >= prova.DataHoraFim)
-                return BadRequest(new { message = "A data/hora de início deve ser anterior à data/hora de fim." });
-
+            var idProfessor = request.IdProfessor > 0 ? request.IdProfessor : existente.IdProfessor;
             if (User.IsInRole("professor"))
             {
-                var existente = await _service.BuscarProvaAsync(id);
-                if (existente == null) return NotFound();
                 if (!int.TryParse(User.FindFirstValue("Id"), out var professorId) || existente.IdProfessor != professorId)
                     return Forbid();
-                prova.IdProfessor = professorId; // Não permite trocar o professor dono
+                idProfessor = professorId; // Não permite trocar o professor dono
             }
+
+            var prova = new Prova
+            {
+                Id = id,
+                Titulo = request.Titulo,
+                DataHoraInicio = request.DataHoraInicio,
+                DataHoraFim = request.DataHoraFim,
+                IdProfessor = idProfessor
+            };
 
             var result = await _service.AtualizarProvaAsync(prova);
             if (!result) return NotFound();
-            var dto = _mapper.Map<ProvaDTO>(prova);
-            return Ok(dto);
+            var atualizada = await _service.BuscarProvaAsync(id);
+            return Ok(atualizada!.ToDto());
         }
 
         [HttpGet("Professor/{professorId}")]
@@ -125,7 +139,7 @@ namespace ApiProvaOnline.Controllers
             }
 
             var provas = await _service.ListarProvasProfessorAsync(professorId);
-            var dtos = _mapper.Map<IEnumerable<ProvaDTO>>(provas);
+            var dtos = provas.Select(x => x.ToDto());
             return Ok(dtos);
         }
 
@@ -134,7 +148,7 @@ namespace ApiProvaOnline.Controllers
         {
             var prova = await _service.BuscarProvaPorCodigoAsync(codigo);
             if (prova == null) return NotFound(new { message = "Código de acesso inválido." });
-            var dto = _mapper.Map<ProvaDTO>(prova);
+            var dto = prova.ToDto();
             return Ok(dto);
         }
 
@@ -146,7 +160,7 @@ namespace ApiProvaOnline.Controllers
             var prova = await _service.BuscarProvaPorCodigoAsync(request.CodigoProva);
             if (prova == null) return NotFound(new { message = "Código de prova inválido." });
 
-            var agora = DateTime.Now;
+            var agora = DateTime.UtcNow;
             if (agora < prova.DataHoraInicio || agora > prova.DataHoraFim)
                 return BadRequest(new { message = "A prova não está no período de realização." });
 
@@ -160,7 +174,7 @@ namespace ApiProvaOnline.Controllers
                     Nome = request.Nome,
                     DataNascimento = request.DataNascimento,
                     IdProva = prova.Id,
-                    DataHoraRegistro = DateTime.Now
+                    DataHoraRegistro = DateTime.UtcNow
                 };
                 await _alunoService.CadastrarAlunoAsync(aluno);
             }

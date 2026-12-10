@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using ApiProvaOnline.Models;
 using ApiProvaOnline.Application.Services;
+using ApiProvaOnline.Application.Mappings;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ApiProvaOnline.Controllers
@@ -11,19 +12,17 @@ namespace ApiProvaOnline.Controllers
     public class AdministrativoController : ControllerBase
     {
         private readonly AdministrativoService _service;
-        private readonly AutoMapper.IMapper _mapper;
 
-        public AdministrativoController(AdministrativoService service, AutoMapper.IMapper mapper)
+        public AdministrativoController(AdministrativoService service)
         {
             _service = service;
-            _mapper = mapper;
         }
 
         [HttpPost]
         public async Task<IActionResult> CadastrarAdministrativo([FromBody] Administrativo administrativo)
         {
             await _service.CadastrarAdministrativoAsync(administrativo);
-            var dto = _mapper.Map<ApiProvaOnline.Application.DTOs.Responses.AdministrativoDTO>(administrativo);
+            var dto = administrativo.ToDto();
             return Created("", dto);
         }
 
@@ -42,7 +41,7 @@ namespace ApiProvaOnline.Controllers
         {
             var administrativo = await _service.BuscarAdministrativoAsync(id);
             if (administrativo == null) return NotFound();
-            var dto = _mapper.Map<ApiProvaOnline.Application.DTOs.Responses.AdministrativoDTO>(administrativo);
+            var dto = administrativo.ToDto();
             return Ok(dto);
         }
 
@@ -50,7 +49,7 @@ namespace ApiProvaOnline.Controllers
         public async Task<IActionResult> ListarAdministrativo()
         {
             var administrativos = await _service.ListarAdministrativoAsync();
-            var dtos = _mapper.Map<IEnumerable<ApiProvaOnline.Application.DTOs.Responses.AdministrativoDTO>>(administrativos);
+            var dtos = administrativos.Select(x => x.ToDto());
             return Ok(dtos);
         }
 
@@ -59,7 +58,7 @@ namespace ApiProvaOnline.Controllers
         {
             administrativo.Id = id;
             await _service.AtualizarAdministrativoAsync(administrativo);
-            var dto = _mapper.Map<ApiProvaOnline.Application.DTOs.Responses.AdministrativoDTO>(administrativo);
+            var dto = administrativo.ToDto();
             return Ok(dto);
         }
     }

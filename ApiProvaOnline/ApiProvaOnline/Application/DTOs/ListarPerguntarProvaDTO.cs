@@ -11,13 +11,13 @@ namespace ApiProvaOnline.Application.DTOs
         /// <summary>Alias de descricao — campo esperado pelo frontend (prova.js).</summary>
         public string enunciado { get; set; } = string.Empty;
 
-        public string opcaoa { get; set; } = string.Empty;
+        public string OpcaoA { get; set; } = string.Empty;
 
-        public string opcaob { get; set; } = string.Empty;
+        public string OpcaoB { get; set; } = string.Empty;
 
-        public string opcaoc { get; set; } = string.Empty;
+        public string OpcaoC { get; set; } = string.Empty;
 
-        public string opcaod { get; set; } = string.Empty;
+        public string OpcaoD { get; set; } = string.Empty;
 
         public double pontuacao { get; set; }
 

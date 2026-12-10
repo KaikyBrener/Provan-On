@@ -1,9 +1,9 @@
+import { isAxiosError } from 'axios';
 import { api } from '@/lib/axios';
 
 export interface Prova {
   id: number;
   titulo: string;
-  codigoAcesso?: string;
   codigo?: string;
   idProfessor: number;
   dataHoraInicio?: string;
@@ -41,8 +41,8 @@ export const provaService = {
     try {
       const response = await api.get<Prova>(`/Prova/Codigo/${codigo}`);
       return response.data;
-    } catch (e: any) {
-      if (e.response?.status === 404) return null;
+    } catch (e) {
+      if (isAxiosError(e) && e.response?.status === 404) return null;
       throw e;
     }
   },

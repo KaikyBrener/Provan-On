@@ -8,6 +8,7 @@ import { provaService } from "@/services/prova.service";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { GraduationCap, ArrowRight } from "lucide-react";
+import { mensagemDeErro } from "@/lib/erros";
 
 const acessoSchema = z.object({
   nome: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
@@ -21,20 +22,25 @@ export default function AcessoProvaPage() {
   const router = useRouter();
   const [errorMsg, setErrorMsg] = useState("");
 
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    formState: { errors },
+  } = useForm<AcessoFormValues>({
+    resolver: zodResolver(acessoSchema),
+  });
+
   useEffect(() => {
     // Limpar sessão anterior
     sessionStorage.removeItem("alunoId");
     sessionStorage.removeItem("provaId");
     sessionStorage.removeItem("alunoToken");
-  }, []);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<AcessoFormValues>({
-    resolver: zodResolver(acessoSchema),
-  });
+    // Link copiado pelo professor: /aluno?codigo=XXXXXX
+    const codigo = new URLSearchParams(window.location.search).get("codigo");
+    if (codigo) setValue("codigoProva", codigo.toUpperCase());
+  }, [setValue]);
 
   const mutation = useMutation({
     mutationFn: (data: AcessoFormValues) => provaService.entrar(data),
@@ -45,8 +51,8 @@ export default function AcessoProvaPage() {
       
       router.push(`/aluno/prova/${data.provaId}`);
     },
-    onError: (error: any) => {
-      setErrorMsg(error.response?.data?.message || "Código inválido ou prova não encontrada.");
+    onError: (error: unknown) => {
+      setErrorMsg(mensagemDeErro(error, "Código inválido ou prova não encontrada."));
     },
   });
 

@@ -69,10 +69,10 @@ export default function AdminAlunosPage() {
                   <tr key={aluno.id} className="hover:bg-surface-soft/50 transition-colors">
                     <td className="px-6 py-4 font-medium text-text-main">{aluno.nome}</td>
                     <td className="px-6 py-4 text-text-muted">
-                      {new Date(aluno.dataNascimento + 'T12:00:00').toLocaleDateString("pt-BR")}
+                      {new Date(aluno.dataNascimento.slice(0, 10) + 'T12:00:00').toLocaleDateString("pt-BR")}
                     </td>
                     <td className="px-6 py-4 text-text-muted">
-                      {new Date(aluno.dataCadastro || aluno.dataCriacao || "").toLocaleDateString("pt-BR")}
+                      {new Date(aluno.dataHoraRegistro || "").toLocaleDateString("pt-BR")}
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2">

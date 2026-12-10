@@ -48,7 +48,7 @@ export default function AdminDashboardPage() {
       if (!isNaN(d.getTime())) chartData[d.getMonth()].provas++;
     });
     alunos.forEach(a => {
-      const d = new Date(a.dataCadastro || a.dataCriacao || "");
+      const d = new Date(a.dataHoraRegistro || "");
       if (!isNaN(d.getTime())) chartData[d.getMonth()].alunos++;
     });
   }

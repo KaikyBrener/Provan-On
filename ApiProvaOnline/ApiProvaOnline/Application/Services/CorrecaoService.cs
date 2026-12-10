@@ -70,9 +70,10 @@ namespace ApiProvaOnline.Application.Services
                 .GroupBy(r => new { r.IdAluno, NomeAluno = r.Aluno?.Nome ?? string.Empty, Prova = r.PerguntaObjetiva?.Prova?.Titulo ?? string.Empty })
                 .Select(g => new AlunoPontuacaoDTO
                 {
+                    IdAluno = g.Key.IdAluno,
                     aluno = g.Key.NomeAluno,
                     Titulo = g.Key.Prova,
-                    PontuacaoFinal = g.Sum(r => r.PontuacaoFinal).ToString("F2")
+                    PontuacaoFinal = Math.Round(g.Sum(r => r.PontuacaoFinal), 2)
                 });
         }
     }

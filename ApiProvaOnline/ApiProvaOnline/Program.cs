@@ -12,9 +12,10 @@ using System.Reflection;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 
+// Só console: o disco do container é apagado a cada deploy, e a hospedagem
+// já guarda o que sai no console.
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
-    .WriteTo.File("Logs/log-.txt", rollingInterval: RollingInterval.Day)
     .CreateLogger();
 
 try
@@ -116,13 +117,25 @@ builder.Services.AddAuthentication(x =>
 });
 builder.Services.AddScoped<ApiProvaOnline.Infrastructure.Security.TokenService>();
 
+// 5.0 IP real do cliente atrás do proxy da hospedagem (Render, Railway).
+// ForwardLimit = 1 usa só a última entrada do X-Forwarded-For, a que o proxy
+// acrescenta; o que o cliente mandar antes dela é ignorado.
+builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
+        | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 // 5.1 Rate limiting nos endpoints sensíveis (login e entrada na prova)
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
-    // Particionado por IP de origem: cada IP tem sua própria janela/contador,
-    // evitando que uma turma inteira (mesmo IP público/NAT) compartilhe o mesmo limite.
+    // Particionado por IP de origem: cada IP tem sua própria janela/contador.
+    // Alunos atrás do mesmo IP da escola (NAT) dividem o contador.
     static string GetClientIp(HttpContext httpContext) =>
         httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
@@ -136,12 +149,15 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0
             }));
 
+    // Por IP, e não por código de prova + IP: com o código na chave, cada código
+    // chutado ganharia um contador novo e a força bruta de códigos ficaria sem limite.
+    // O limite comporta uma turma inteira entrando pelo mesmo IP da escola.
     options.AddPolicy("entrar-prova", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: GetClientIp(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 10,
+                PermitLimit = 60,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));
@@ -151,8 +167,6 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
-// 7. Registrar AutoMapper
-builder.Services.AddAutoMapper(config => { }, typeof(Program).Assembly);
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -196,6 +210,12 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
+// Primeiro do pipeline: o rate limit e o redirecionamento HTTPS dependem do IP e do esquema reais.
+app.UseForwardedHeaders();
+
+// Em Development: aplica as migrations e cria o primeiro administrador.
+DevelopmentSeeder.Executar(app);
+
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
@@ -221,9 +241,12 @@ app.MapControllers();
 
 app.Run();
 }
-catch (Exception ex)
+// HostAbortedException é o encerramento normal do host pelo "dotnet ef" e não é falha.
+catch (Exception ex) when (ex is not HostAbortedException)
 {
     Log.Fatal(ex, "Falha crítica ao iniciar a API.");
+    // Sem isso o processo saía com código 0 e a hospedagem não percebia a falha.
+    Environment.ExitCode = 1;
 }
 finally
 {

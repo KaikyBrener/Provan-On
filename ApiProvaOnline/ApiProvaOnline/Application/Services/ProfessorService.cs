@@ -17,7 +17,7 @@ namespace ApiProvaOnline.Application.Services
         public async Task CadastrarProfessorAsync(Professor professor)
         {
             professor.Senha = BCrypt.Net.BCrypt.HashPassword(professor.Senha);
-            professor.DataHoraRegistro = DateTime.Now;
+            professor.DataHoraRegistro = DateTime.UtcNow;
             await _repository.AddAsync(professor);
             await _unitOfWork.CommitAsync();
         }

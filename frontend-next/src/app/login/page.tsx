@@ -11,7 +11,7 @@ import { useState } from "react";
 
 const loginSchema = z.object({
   email: z.string().email("E-mail inválido").min(1, "E-mail é obrigatório"),
-  senhaHash: z.string().min(1, "Senha é obrigatória"),
+  senha: z.string().min(1, "Senha é obrigatória"),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
@@ -30,9 +30,10 @@ export default function LoginPage() {
 
   const loginMutation = useMutation({
     mutationFn: (data: LoginForm) => authService.login(data),
-    onSuccess: () => {
-      // Logic for role redirect could be added here
-      router.push("/dashboard");
+    onSuccess: (data) => {
+      // Não existe uma rota /dashboard genérica: cada perfil tem o seu painel.
+      const role = data.usuario?.role;
+      router.push(role === "admin" ? "/admin/dashboard" : "/professor/dashboard");
     },
   });
 
@@ -120,9 +121,9 @@ export default function LoginPage() {
                 </div>
                 <input
                   type={showPassword ? "text" : "password"}
-                  {...register("senhaHash")}
+                  {...register("senha")}
                   className={`w-full pl-10 pr-10 py-2.5 bg-background border rounded-lg text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 ${
-                    errors.senhaHash ? "border-red-400 focus:border-red-500" : "border-border focus:border-primary"
+                    errors.senha ? "border-red-400 focus:border-red-500" : "border-border focus:border-primary"
                   }`}
                   placeholder="Digite sua senha"
                 />
@@ -134,7 +135,7 @@ export default function LoginPage() {
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
-              {errors.senhaHash && <p className="mt-1 text-xs text-red-500">{errors.senhaHash.message}</p>}
+              {errors.senha && <p className="mt-1 text-xs text-red-500">{errors.senha.message}</p>}
             </div>
 
             <div className="flex items-center gap-2 mt-2">

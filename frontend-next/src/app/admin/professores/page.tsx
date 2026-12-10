@@ -70,7 +70,7 @@ export default function AdminProfessoresPage() {
                     <td className="px-6 py-4 font-medium text-text-main">{prof.nome}</td>
                     <td className="px-6 py-4 text-text-muted">{prof.email}</td>
                     <td className="px-6 py-4 text-text-muted">
-                      {new Date(prof.dataCadastro || prof.dataCriacao || "").toLocaleDateString("pt-BR")}
+                      {new Date(prof.dataHoraRegistro || "").toLocaleDateString("pt-BR")}
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2">

@@ -17,7 +17,7 @@ namespace ApiProvaOnline.Application.Services
 
         public async Task CadastrarAlunoAsync(Aluno aluno)
         {
-            aluno.DataHoraRegistro = DateTime.Now;
+            aluno.DataHoraRegistro = DateTime.UtcNow;
             await _repository.AddAsync(aluno);
             await _unitOfWork.CommitAsync();
         }
@@ -50,7 +50,6 @@ namespace ApiProvaOnline.Application.Services
 
             existente.Nome = aluno.Nome;
             existente.DataNascimento = aluno.DataNascimento;
-            existente.DataHoraRegistro = aluno.DataHoraRegistro;
             existente.IdProva = aluno.IdProva;
 
             _repository.Update(existente);

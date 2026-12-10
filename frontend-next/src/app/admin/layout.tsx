@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useHidratado } from "@/lib/hooks";
 import { authService } from "@/services/auth.service";
 import AdminLayout from "@/components/layout/AdminLayout";
 import { useRouter } from "next/navigation";
 
 export default function AdminRootLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
+  // Só renderiza no navegador: a sessão fica no sessionStorage.
+  const mounted = useHidratado();
 
   useEffect(() => {
-    setMounted(true);
     if (!authService.isAuthenticated()) {
       router.push("/login");
     } else {

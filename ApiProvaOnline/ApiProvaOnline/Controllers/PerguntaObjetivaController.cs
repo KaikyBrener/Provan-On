@@ -1,4 +1,5 @@
 using ApiProvaOnline.Models;
+using ApiProvaOnline.Application.DTOs.Requests;
 using ApiProvaOnline.Application.DTOs;
 using ApiProvaOnline.Application.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +10,9 @@ namespace ApiProvaOnline.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize(Roles = "admin,professor")]
+    // Os papéis ficam em cada action: com Roles na classe, o [Authorize] da action
+    // seria somado (E) e o aluno nunca acessaria ListarPorProva.
+    [Authorize]
     public class PerguntaObjetivaController : ControllerBase
     {
         private readonly PerguntaObjetivaService _service;
@@ -38,17 +41,35 @@ namespace ApiProvaOnline.Controllers
             return null;
         }
 
-        [HttpPost]
-        public async Task<IActionResult> CadastrarPerguntaObjetiva([FromBody] PerguntaObjetiva perguntaObjetiva)
+        private static PerguntaObjetiva ParaEntidade(PerguntaObjetivaRequest r, int id = 0) => new()
         {
-            var erro = await ValidarPosseDaProvaAsync(perguntaObjetiva.IdProva);
+            Id = id,
+            Titulo = r.Titulo,
+            Descricao = r.Descricao,
+            OpcaoA = r.OpcaoA,
+            OpcaoB = r.OpcaoB,
+            OpcaoC = r.OpcaoC,
+            OpcaoD = r.OpcaoD,
+            OpcaoCorreta = char.ToUpperInvariant(r.OpcaoCorreta.Trim()[0]),
+            Pontuacao = r.Pontuacao,
+            IdProva = r.IdProva
+        };
+
+        [HttpPost]
+        [Authorize(Roles = "admin,professor")]
+        public async Task<IActionResult> CadastrarPerguntaObjetiva([FromBody] PerguntaObjetivaRequest request)
+        {
+            var erro = await ValidarPosseDaProvaAsync(request.IdProva);
             if (erro != null) return erro;
+
+            var perguntaObjetiva = ParaEntidade(request);
 
             await _service.CadastrarPerguntaObjetivaAsync(perguntaObjetiva);
             return Created("", perguntaObjetiva);
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = "admin,professor")]
         public async Task<IActionResult> RemoverPerguntaObjetiva(int id)
         {
             var pergunta = await _service.BuscarPerguntaObjetivaAsync(id);
@@ -65,6 +86,7 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpGet("{id}")]
+        [Authorize(Roles = "admin,professor")]
         public async Task<IActionResult> BuscarPerguntaObjetiva(int id)
         {
             var pergunta = await _service.BuscarPerguntaObjetivaAsync(id);
@@ -109,10 +131,10 @@ namespace ApiProvaOnline.Controllers
                 titulo = p.Titulo,
                 descricao = p.Descricao,
                 enunciado = p.Descricao,
-                opcaoa = p.OpcaoA,
-                opcaob = p.OpcaoB,
-                opcaoc = p.OpcaoC,
-                opcaod = p.OpcaoD,
+                OpcaoA = p.OpcaoA,
+                OpcaoB = p.OpcaoB,
+                OpcaoC = p.OpcaoC,
+                OpcaoD = p.OpcaoD,
                 pontuacao = p.Pontuacao,
                 alternativas = new List<string> { p.OpcaoA, p.OpcaoB, p.OpcaoC, p.OpcaoD }
             });
@@ -121,8 +143,9 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpPut("{id}")]
+        [Authorize(Roles = "admin,professor")]
         public async Task<IActionResult> AtualizarPerguntaObjetiva(
-            int id, [FromBody] PerguntaObjetiva perguntaObjetiva)
+            int id, [FromBody] PerguntaObjetivaRequest request)
         {
             var existente = await _service.BuscarPerguntaObjetivaAsync(id);
             if (existente == null) return NotFound();
@@ -130,17 +153,16 @@ namespace ApiProvaOnline.Controllers
             var erro = await ValidarPosseDaProvaAsync(existente.IdProva);
             if (erro != null) return erro;
 
-            if (User.IsInRole("professor") && perguntaObjetiva.IdProva != existente.IdProva)
+            if (User.IsInRole("professor") && request.IdProva != existente.IdProva)
             {
-                var erroNovaProva = await ValidarPosseDaProvaAsync(perguntaObjetiva.IdProva);
+                var erroNovaProva = await ValidarPosseDaProvaAsync(request.IdProva);
                 if (erroNovaProva != null) return erroNovaProva;
             }
 
-            perguntaObjetiva.Id = id;
-            var result = await _service.AtualizarPerguntaObjetivaAsync(perguntaObjetiva);
+            var result = await _service.AtualizarPerguntaObjetivaAsync(ParaEntidade(request, id));
             if (!result) return NotFound();
 
-            return Ok(perguntaObjetiva);
+            return Ok(existente);
         }
     }
 }

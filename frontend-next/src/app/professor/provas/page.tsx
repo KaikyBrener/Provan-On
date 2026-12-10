@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { PlusCircle, Search, Trash2, Edit, Copy, Link as LinkIcon } from "lucide-react";
+import { PlusCircle, Search, Trash2, Edit, Copy } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -31,10 +31,10 @@ export default function ProvasListPage() {
     },
   });
 
-  const filteredProvas = provas?.filter(p => p.titulo.toLowerCase().includes(search.toLowerCase()) || p.codigoAcesso?.toLowerCase().includes(search.toLowerCase()));
+  const filteredProvas = provas?.filter(p => p.titulo.toLowerCase().includes(search.toLowerCase()) || p.codigo?.toLowerCase().includes(search.toLowerCase()));
 
   const handleCopyLink = (codigo: string) => {
-    const link = `${window.location.origin}/aluno/codigo-acesso?codigo=${codigo}`;
+    const link = `${window.location.origin}/aluno?codigo=${encodeURIComponent(codigo)}`;
     navigator.clipboard.writeText(link);
     alert("Link copiado para a área de transferência!");
   };
@@ -95,12 +95,12 @@ export default function ProvasListPage() {
                   <tr key={prova.id} className="hover:bg-slate-50/50 transition-colors">
                     <td className="px-6 py-4 font-medium text-text-main">{prova.titulo}</td>
                     <td className="px-6 py-4">
-                      {prova.codigoAcesso ? (
+                      {prova.codigo ? (
                         <div className="flex items-center gap-2">
                           <span className="font-mono bg-slate-100 text-slate-700 px-2 py-1 rounded text-xs border border-slate-200">
-                            {prova.codigoAcesso}
+                            {prova.codigo}
                           </span>
-                          <button onClick={() => handleCopyLink(prova.codigoAcesso!)} className="text-slate-400 hover:text-primary transition-colors" title="Copiar link de acesso">
+                          <button onClick={() => handleCopyLink(prova.codigo!)} className="text-slate-400 hover:text-primary transition-colors" title="Copiar link de acesso">
                             <Copy size={14} />
                           </button>
                         </div>

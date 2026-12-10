@@ -1,0 +1,20 @@
+# Saídas de build do .NET
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# Logs gerados em tempo de execução
+Logs/
+*.log
+
+# Segredos e variáveis locais
+.env
+.env.local
+appsettings.*.local.json
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+.idea/

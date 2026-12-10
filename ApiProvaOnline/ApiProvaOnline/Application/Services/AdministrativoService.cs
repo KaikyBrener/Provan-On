@@ -17,7 +17,7 @@ namespace ApiProvaOnline.Application.Services
         public async Task CadastrarAdministrativoAsync(Administrativo administrativo)
         {
             administrativo.Senha = BCrypt.Net.BCrypt.HashPassword(administrativo.Senha);
-            administrativo.DataHoraRegistro = DateTime.Now;
+            administrativo.DataHoraRegistro = DateTime.UtcNow;
             await _repository.AddAsync(administrativo);
             await _unitOfWork.CommitAsync();
         }

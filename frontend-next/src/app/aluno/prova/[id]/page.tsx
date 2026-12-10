@@ -10,13 +10,14 @@ import { alunoRespostaService } from "@/services/aluno-resposta.service";
 import { useQuery } from "@tanstack/react-query";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Clock } from "lucide-react";
+import { useSessionStorage } from "@/lib/hooks";
 
 export default function RealizacaoProvaPage() {
   const router = useRouter();
   const params = useParams();
   const id = Number(params.id);
 
-  const [alunoId, setAlunoId] = useState<string | null>(null);
+  const alunoId = useSessionStorage("alunoId");
   const [respostasObjetivas, setRespostasObjetivas] = useState<Record<number, number>>({});
   const [respostasDiscursivas, setRespostasDiscursivas] = useState<Record<number, string>>({});
   const [showConfirm, setShowConfirm] = useState(false);
@@ -24,14 +25,14 @@ export default function RealizacaoProvaPage() {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   useEffect(() => {
+    // Lê direto do storage: na primeira renderização (hidratação) o hook ainda devolve null.
     const aid = sessionStorage.getItem("alunoId");
     const pid = sessionStorage.getItem("provaId");
-    
+
     if (!aid || !pid || Number(pid) !== id) {
       router.push("/aluno");
       return;
     }
-    setAlunoId(aid);
 
     const timer = setInterval(() => {
       setElapsedSeconds((prev) => prev + 1);
@@ -108,9 +109,7 @@ export default function RealizacaoProvaPage() {
         }
       }
 
-      // 3. Corrigir (triggers the finalization/correction endpoint)
-      await alunoRespostaObjetivaService.corrigirProva({ alunoId, provaId: id });
-
+      // A nota de cada objetiva é calculada pela API quando a resposta é gravada.
       router.push(`/aluno/resultado?provaId=${id}&alunoId=${alunoId}`);
     } catch (error) {
       console.error("Erro ao enviar prova:", error);

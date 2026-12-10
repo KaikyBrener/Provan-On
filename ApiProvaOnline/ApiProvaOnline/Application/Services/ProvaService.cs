@@ -15,9 +15,15 @@ namespace ApiProvaOnline.Application.Services
             _repository = repository;
         }
 
+        // Sem 0/O e 1/I/L, para o aluno não confundir ao digitar.
+        private const string AlfabetoCodigo = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+        private const int TamanhoCodigo = 6;
+
         public async Task CadastrarProvaAsync(Prova prova)
         {
-            prova.DataHoraRegistro = DateTime.Now;
+            prova.DataHoraRegistro = DateTime.UtcNow;
+            if (string.IsNullOrWhiteSpace(prova.Codigo))
+                prova.Codigo = await GerarCodigoUnicoAsync();
             await _repository.AddAsync(prova);
             await _unitOfWork.CommitAsync();
         }
@@ -51,30 +57,33 @@ namespace ApiProvaOnline.Application.Services
             existente.Titulo = prova.Titulo;
             existente.DataHoraInicio = prova.DataHoraInicio;
             existente.DataHoraFim = prova.DataHoraFim;
-            existente.DataHoraRegistro = prova.DataHoraRegistro;
-            existente.Codigo = prova.Codigo;
             existente.IdProfessor = prova.IdProfessor;
+            // Código de acesso e data de registro não mudam na edição.
 
             _repository.Update(existente);
             await _unitOfWork.CommitAsync();
             return true;
         }
 
-        public async Task<IEnumerable<ProvasProfessorDTO>> ListarProvasProfessorAsync(int professorId)
+        public async Task<IEnumerable<Prova>> ListarProvasProfessorAsync(int professorId)
         {
-            var provas = await _repository.GetByProfessorIdAsync(professorId);
-            return provas.Select(p => new ProvasProfessorDTO
-            {
-                Id = p.Id,
-                Titulo = p.Titulo,
-                DataHoraRegistro = p.DataHoraRegistro,
-                Codigo = p.Codigo
-            });
+            return await _repository.GetByProfessorIdAsync(professorId);
         }
 
         public async Task<Prova?> BuscarProvaPorCodigoAsync(string codigo)
         {
             return await _repository.GetByCodigoAsync(codigo);
+        }
+
+        private async Task<string> GerarCodigoUnicoAsync()
+        {
+            for (var tentativa = 0; tentativa < 10; tentativa++)
+            {
+                var codigo = System.Security.Cryptography.RandomNumberGenerator.GetString(AlfabetoCodigo, TamanhoCodigo);
+                if (await _repository.GetByCodigoAsync(codigo) == null)
+                    return codigo;
+            }
+            throw new InvalidOperationException("Não foi possível gerar um código de acesso único.");
         }
     }
 }

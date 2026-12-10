@@ -1,0 +1,26 @@
+# Banco de dados para desenvolvimento local.
+# Uso: copie .env.example para .env, ajuste a senha e rode `docker compose up -d`.
+# A API e o frontend rodam fora do container (dotnet run / npm run dev),
+# o que facilita depurar. Veja "Como rodar localmente" no README.
+services:
+  db:
+    image: mysql:8.4
+    container_name: provaon-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: provaon
+      MYSQL_USER: provaon
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no arquivo .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Defina DB_ROOT_PASSWORD no arquivo .env}
+    ports:
+      - "3306:3306"
+    volumes:
+      - provaon-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  provaon-mysql-data:
