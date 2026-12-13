@@ -37,9 +37,9 @@ jobs:
       - name: Restore
         run: dotnet restore ApiProvaOnline.sln
 
-      # Sem -warnaserror por enquanto: os avisos CS8618 dos DTOs ainda existem.
+      # Aviso novo quebra a CI: a solução está com zero avisos.
       - name: Build
-        run: dotnet build ApiProvaOnline.sln --no-restore -c Release
+        run: dotnet build ApiProvaOnline.sln --no-restore -c Release -warnaserror
 
       - name: Testes
         run: dotnet test ApiProvaOnline.sln --no-build -c Release
@@ -51,6 +51,18 @@ jobs:
             echo "::error::Há pacotes NuGet com vulnerabilidade conhecida (lista acima)."
             exit 1
           fi
+
+      # O contrato versionado precisa ser o que a API gera hoje.
+      - name: Contrato OpenAPI atualizado
+        shell: pwsh
+        working-directory: .
+        run: |
+          ./scripts/gerar-openapi.ps1 -SoApi
+          git diff --exit-code -- ApiProvaOnline/openapi.json
+          if ($LASTEXITCODE -ne 0) {
+            Write-Output "::error::ApiProvaOnline/openapi.json está desatualizado. Rode ./scripts/gerar-openapi.ps1 e versione o resultado."
+            exit 1
+          }
 
   web:
     name: Web
@@ -71,6 +83,15 @@ jobs:
 
       - name: Instalar dependências
         run: npm ci
+
+      # Os tipos do frontend precisam ser os gerados do openapi.json versionado.
+      - name: Tipos da API atualizados
+        run: |
+          npm run api:tipos
+          if ! git diff --exit-code -- src/lib/api/schema.d.ts; then
+            echo "::error::src/lib/api/schema.d.ts está desatualizado. Rode npm run api:tipos e versione o resultado."
+            exit 1
+          fi
 
       - name: Tipos
         run: npm run typecheck
