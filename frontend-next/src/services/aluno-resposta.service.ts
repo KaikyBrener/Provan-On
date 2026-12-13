@@ -1,14 +1,8 @@
-import { api } from '@/lib/axios';
+import { api, dados, type Esquemas } from '@/lib/api/client';
 
-export interface CadastrarRespostaDiscursiva {
-  idAluno: number;
-  idPergunta: number;
-  resposta: string;
-}
+export type CadastrarRespostaDiscursiva = Esquemas['CadastrarRespostaDiscursivaRequest'];
 
 export const alunoRespostaService = {
-  async cadastrar(data: CadastrarRespostaDiscursiva) {
-    const response = await api.post('/AlunoResposta/CadastrarAlunoResposta', data);
-    return response.data;
-  }
+  cadastrar: (body: CadastrarRespostaDiscursiva) =>
+    dados(api.POST('/api/AlunoResposta/CadastrarAlunoResposta', { body })),
 };

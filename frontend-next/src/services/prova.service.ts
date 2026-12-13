@@ -1,53 +1,33 @@
-import { isAxiosError } from 'axios';
-import { api } from '@/lib/axios';
+import { api, dados, ErroApi, type Esquemas } from '@/lib/api/client';
 
-export interface Prova {
-  id: number;
-  titulo: string;
-  codigo?: string;
-  idProfessor: number;
-  dataHoraInicio?: string;
-  dataHoraFim?: string;
-  status?: string;
-  ativa?: boolean;
-}
+export type Prova = Esquemas['ProvaDTO'];
+export type ProvaRequest = Esquemas['ProvaRequest'];
+export type EntrarProvaRequest = Esquemas['EntrarProvaRequest'];
+export type EntrarProvaResponse = Esquemas['EntrarProvaResponse'];
 
 export const provaService = {
-  async listar() {
-    const response = await api.get<Prova[]>('/Prova');
-    return response.data;
-  },
-  async buscar(id: number) {
-    const response = await api.get<Prova>(`/Prova/${id}`);
-    return response.data;
-  },
-  async criar(data: Omit<Prova, 'id'>) {
-    const response = await api.post<Prova>('/Prova', data);
-    return response.data;
-  },
-  async atualizar(id: number, data: Partial<Prova>) {
-    const response = await api.put<Prova>(`/Prova/${id}`, data);
-    return response.data;
-  },
-  async remover(id: number) {
-    await api.delete(`/Prova/${id}`);
-    return true;
-  },
-  async listarPorProfessor(professorId: number) {
-    const response = await api.get<Prova[]>(`/Prova/Professor/${professorId}`);
-    return response.data;
-  },
-  async verificarCodigo(codigo: string) {
+  listar: () => dados(api.GET('/api/Prova')),
+
+  buscar: (id: number) => dados(api.GET('/api/Prova/{id}', { params: { path: { id } } })),
+
+  criar: (body: ProvaRequest) => dados(api.POST('/api/Prova', { body })),
+
+  atualizar: (id: number, body: ProvaRequest) =>
+    dados(api.PUT('/api/Prova/{id}', { params: { path: { id } }, body })),
+
+  remover: (id: number) => dados(api.DELETE('/api/Prova/{id}', { params: { path: { id } } })),
+
+  listarPorProfessor: (professorId: number) =>
+    dados(api.GET('/api/Prova/Professor/{professorId}', { params: { path: { professorId } } })),
+
+  async verificarCodigo(codigo: string): Promise<Prova | null> {
     try {
-      const response = await api.get<Prova>(`/Prova/Codigo/${codigo}`);
-      return response.data;
+      return await dados(api.GET('/api/Prova/Codigo/{codigo}', { params: { path: { codigo } } }));
     } catch (e) {
-      if (isAxiosError(e) && e.response?.status === 404) return null;
+      if (e instanceof ErroApi && e.status === 404) return null;
       throw e;
     }
   },
-  async entrar(data: { nome: string; dataNascimento: string; codigoProva: string }) {
-    const response = await api.post('/Prova/Entrar', data);
-    return response.data;
-  }
+
+  entrar: (body: EntrarProvaRequest) => dados(api.POST('/api/Prova/Entrar', { body })),
 };

@@ -1,33 +1,19 @@
-import { api } from '@/lib/axios';
+import { api, dados, type Esquemas } from '@/lib/api/client';
 
-export interface LoginRequest {
-  email: string;
-  senha: string;
-}
-
-// O backend devolve o usuário em "usuario" (AuthController.Login).
-export interface LoginResponse {
-  token: string;
-  usuario: {
-    id: number;
-    nome: string;
-    email: string;
-    role: string;
-  };
-}
+export type LoginRequest = Esquemas['LoginRequest'];
+export type LoginResponse = Esquemas['LoginResponse'];
+export type UsuarioLogado = Esquemas['UsuarioLogadoDTO'];
 
 export const authService = {
-  async login(data: LoginRequest): Promise<LoginResponse> {
-    const response = await api.post<LoginResponse>('/auth/login', data);
-    
-    if (response.data.token) {
-      if (typeof window !== 'undefined') {
-        sessionStorage.setItem('token', response.data.token);
-        sessionStorage.setItem('user', JSON.stringify(response.data.usuario));
-      }
+  async login(body: LoginRequest): Promise<LoginResponse> {
+    const resposta = await dados(api.POST('/api/Auth/login', { body }));
+
+    if (resposta.token && typeof window !== 'undefined') {
+      sessionStorage.setItem('token', resposta.token);
+      sessionStorage.setItem('user', JSON.stringify(resposta.usuario));
     }
-    
-    return response.data;
+
+    return resposta;
   },
 
   logout() {
@@ -38,12 +24,12 @@ export const authService = {
     }
   },
 
-  getUser() {
+  getUser(): UsuarioLogado | null {
     if (typeof window !== 'undefined') {
       const userStr = sessionStorage.getItem('user');
       if (userStr) {
         try {
-          return JSON.parse(userStr) as LoginResponse['usuario'];
+          return JSON.parse(userStr) as UsuarioLogado;
         } catch {
           return null;
         }

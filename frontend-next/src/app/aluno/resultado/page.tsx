@@ -4,7 +4,8 @@ import { useEffect, Suspense } from "react";
 import { useSessionStorage } from "@/lib/hooks";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { alunoRespostaObjetivaService } from "@/services/aluno-resposta-objetiva.service";
+import { alunoRespostaObjetivaService, type NotaIndisponivel } from "@/services/aluno-resposta-objetiva.service";
+import { ErroApi } from "@/lib/api/client";
 import { provaService } from "@/services/prova.service";
 import { Trophy, CheckCircle2, XCircle, AlertCircle, ArrowLeft } from "lucide-react";
 import Link from "next/link";
@@ -30,7 +31,7 @@ function ResultadoContent() {
 
   const { data: pontuacao, isLoading: loadingPontuacao, error: erroPontuacao, refetch } = useQuery({
     queryKey: ["pontuacao", alunoId, provaId],
-    queryFn: () => alunoRespostaObjetivaService.pontuacaoAluno(alunoId!, provaId!),
+    queryFn: () => alunoRespostaObjetivaService.pontuacaoAluno(Number(alunoId), Number(provaId)),
     enabled: !!alunoId && !!provaId,
     retry: false,
   });
@@ -50,9 +51,8 @@ function ResultadoContent() {
   }
 
   // A API só libera a nota depois do fim da prova (403 com o horário de liberação).
-  const respostaErro = (erroPontuacao as { response?: { status?: number; data?: { disponivelEm?: string } } } | null)?.response;
-  if (respostaErro?.status === 403) {
-    const disponivelEm = respostaErro.data?.disponivelEm;
+  if (erroPontuacao instanceof ErroApi && erroPontuacao.status === 403) {
+    const disponivelEm = (erroPontuacao.corpo as Partial<NotaIndisponivel> | undefined)?.disponivelEm;
     return (
       <div className="max-w-3xl mx-auto">
         <div className="bg-surface rounded-2xl shadow-xl border border-border p-8 md:p-12 text-center">

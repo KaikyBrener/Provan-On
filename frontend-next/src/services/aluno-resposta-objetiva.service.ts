@@ -1,37 +1,23 @@
-import { api } from '@/lib/axios';
+import { api, dados, type Esquemas } from '@/lib/api/client';
 
-export interface Pontuacao {
-  pontuacaoFinal?: number;
-  pontuacao?: number;
-  nota?: number;
-}
-
+export type PontuacaoDoAluno = Esquemas['AlunoPontuacaoDTO'];
+export type ResultadoParcial = Esquemas['ResultadoParcialDTO'];
+/** 403 de pontuacaoAluno antes do fim da prova. */
+export type NotaIndisponivel = Esquemas['NotaIndisponivelResponse'];
 /** alternativaSelecionada: 0=A, 1=B, 2=C, 3=D. */
-export interface CadastrarRespostaObjetiva {
-  alunoId: number;
-  perguntaObjetivaId: number;
-  alternativaSelecionada: number;
-  provaId: number;
-}
+export type CadastrarRespostaObjetiva = Esquemas['CadastrarRespostaObjetivaRequest'];
 
 export const alunoRespostaObjetivaService = {
-  async listarPontuacoesProva(provaId: number) {
-    const response = await api.get<Pontuacao[]>(`/AlunoRespostaObjetiva/ListarPontuacoesProva/${provaId}`);
-    return response.data;
-  },
-  async pontuacaoAluno(alunoId: number | string, provaId: number | string) {
-    const response = await api.get(`/AlunoRespostaObjetiva/PontuacaoAluno?alunoId=${alunoId}&provaId=${provaId}`);
-    return response.data;
-  },
-  async cadastrar(data: CadastrarRespostaObjetiva) {
-    const response = await api.post('/AlunoRespostaObjetiva/CadastrarAlunoRespostaObjetiva', data);
-    return response.data;
-  },
-  async corrigirProva(data: { alunoId: number | string; provaId: number | string }) {
-    // A API lê alunoId e provaId da query string, não do corpo.
-    const response = await api.post('/AlunoRespostaObjetiva/CorrigirProva', null, {
-      params: { alunoId: data.alunoId, provaId: data.provaId },
-    });
-    return response.data;
-  }
+  listarPontuacoesProva: (provaId: number) =>
+    dados(api.GET('/api/AlunoRespostaObjetiva/ListarPontuacoesProva/{provaId}', { params: { path: { provaId } } })),
+
+  pontuacaoAluno: (alunoId: number, provaId: number) =>
+    dados(api.GET('/api/AlunoRespostaObjetiva/PontuacaoAluno', { params: { query: { alunoId, provaId } } })),
+
+  cadastrar: (body: CadastrarRespostaObjetiva) =>
+    dados(api.POST('/api/AlunoRespostaObjetiva/CadastrarAlunoRespostaObjetiva', { body })),
+
+  /** Recalcula a nota das objetivas (admin e professor). */
+  corrigirProva: (alunoId: number, provaId: number) =>
+    dados(api.POST('/api/AlunoRespostaObjetiva/CorrigirProva', { params: { query: { alunoId, provaId } } })),
 };

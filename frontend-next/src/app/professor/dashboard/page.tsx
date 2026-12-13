@@ -9,6 +9,7 @@ import { DashboardCard } from "@/components/ui/DashboardCard";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { BookOpen, Users, CheckCircle, BarChart3, PlusCircle } from "lucide-react";
 import Link from "next/link";
+import { statusDaProva, rotuloDoStatus, corDoStatus } from "@/lib/prova";
 
 export default function ProfessorDashboard() {
   const user = authService.getUser();
@@ -37,13 +38,11 @@ export default function ProfessorDashboard() {
   // Estatísticas
   const totalProvas = provas?.length || 0;
   
-  // Usaremos o length de pontuacoes como número de avaliações realizadas (cada pontuacao é um aluno que respondeu)
+  // Cada item de pontuacoes é um aluno que respondeu uma prova.
   const totalAvaliacoes = pontuacoes?.length || 0;
-  
-  // Número de alunos únicos não é trivial sem a API enviar, então usaremos totalAvaliacoes como proxy no mockup
-  const totalAlunos = totalAvaliacoes;
+  const totalAlunos = new Set(pontuacoes?.map((p) => p.idAluno)).size;
 
-  const somaNotas = pontuacoes?.reduce((acc, p) => acc + (p.pontuacaoFinal || p.pontuacao || p.nota || 0), 0) || 0;
+  const somaNotas = pontuacoes?.reduce((acc, p) => acc + p.pontuacaoFinal, 0) || 0;
   const mediaGeral = totalAvaliacoes > 0 ? (somaNotas / totalAvaliacoes).toFixed(1) : "0.0";
 
   return (
@@ -107,8 +106,8 @@ export default function ProfessorDashboard() {
                     <h4 className="text-sm font-bold text-text-main line-clamp-1">{prova.titulo}</h4>
                     <p className="text-xs text-text-muted mt-0.5">{prova.codigo || 'Sem código'}</p>
                   </div>
-                  <span className={`px-2.5 py-1 text-[10px] font-bold rounded-full ${prova.ativa !== false ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'}`}>
-                    {prova.ativa !== false ? 'Ativa' : 'Inativa'}
+                  <span className={`px-2.5 py-1 text-[10px] font-bold rounded-full border ${corDoStatus[statusDaProva(prova)]}`}>
+                    {rotuloDoStatus[statusDaProva(prova)]}
                   </span>
                 </div>
               ))}
