@@ -168,7 +168,11 @@ builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
 
-builder.Services.AddControllers()
+builder.Services.AddControllers(options =>
+    {
+        // A API só fala JSON; assim o OpenAPI não lista text/plain e text/json.
+        options.Filters.Add(new Microsoft.AspNetCore.Mvc.ProducesAttribute("application/json"));
+    })
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
@@ -206,6 +210,12 @@ builder.Services.AddSwaggerGen(c =>
             Array.Empty<string>()
         }
     });
+
+    // Contrato com o frontend: campos que não aceitam nulo saem como obrigatórios,
+    // e os anuláveis saem com "nullable". O frontend gera os tipos a partir daqui
+    // (ApiProvaOnline/openapi.json → frontend-next/src/lib/api/schema.d.ts).
+    c.SupportNonNullableReferenceTypes();
+    c.SchemaFilter<ApiProvaOnline.Infrastructure.OpenApi.CamposObrigatoriosSchemaFilter>();
 });
 
 var app = builder.Build();
