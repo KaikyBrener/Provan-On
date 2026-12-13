@@ -1,35 +1,17 @@
-import { api } from '@/lib/axios';
+import { api, dados, type Esquemas } from '@/lib/api/client';
 
-export interface Aluno {
-  id: number;
-  nome: string;
-  dataNascimento: string;
-  dataHoraRegistro?: string;
-}
+export type Aluno = Esquemas['AlunoDTO'];
+export type AlunoRequest = Esquemas['AlunoRequest'];
 
 export const alunoService = {
-  listar: async (): Promise<Aluno[]> => {
-    const { data } = await api.get('/Aluno');
-    return data;
-  },
-  
-  buscar: async (id: number): Promise<Aluno> => {
-    const { data } = await api.get(`/Aluno/${id}`);
-    return data;
-  },
-  
-  criar: async (aluno: Partial<Aluno>): Promise<Aluno> => {
-    const { data } = await api.post('/Aluno', aluno);
-    return data;
-  },
-  
-  atualizar: async (id: number, aluno: Partial<Aluno>): Promise<Aluno> => {
-    const { data } = await api.put(`/Aluno/${id}`, aluno);
-    return data;
-  },
-  
-  remover: async (id: number): Promise<boolean> => {
-    const { status } = await api.delete(`/Aluno/${id}`);
-    return status === 200 || status === 204;
-  }
+  listar: () => dados(api.GET('/api/Aluno')),
+
+  buscar: (id: number) => dados(api.GET('/api/Aluno/{id}', { params: { path: { id } } })),
+
+  criar: (body: AlunoRequest) => dados(api.POST('/api/Aluno', { body })),
+
+  atualizar: (id: number, body: AlunoRequest) =>
+    dados(api.PUT('/api/Aluno/{id}', { params: { path: { id } }, body })),
+
+  remover: (id: number) => dados(api.DELETE('/api/Aluno/{id}', { params: { path: { id } } })),
 };

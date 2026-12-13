@@ -138,5 +138,32 @@ namespace ApiProvaOnline.Tests
             // Assert
             result.Should().BeNull();
         }
+
+        [Fact]
+        public async Task AtualizarProfessorAsync_SemSenha_MantemSenhaEDataDeRegistro()
+        {
+            var registro = new DateTime(2026, 1, 10, 12, 0, 0, DateTimeKind.Utc);
+            var hashAtual = BCrypt.Net.BCrypt.HashPassword("senhaAntiga");
+            var existente = new Professor { Id = 1, Nome = "Antigo", Email = "a@a.com", Senha = hashAtual, DataHoraRegistro = registro };
+            _professorRepoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(existente);
+
+            var ok = await _service.AtualizarProfessorAsync(new Professor { Id = 1, Nome = "Novo", Email = "n@n.com", Senha = "" });
+
+            ok.Should().BeTrue();
+            existente.Nome.Should().Be("Novo");
+            existente.Senha.Should().Be(hashAtual);
+            existente.DataHoraRegistro.Should().Be(registro);
+        }
+
+        [Fact]
+        public async Task AtualizarProfessorAsync_ComSenha_TrocaOHash()
+        {
+            var existente = new Professor { Id = 1, Nome = "P", Email = "p@p.com", Senha = BCrypt.Net.BCrypt.HashPassword("senhaAntiga") };
+            _professorRepoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(existente);
+
+            await _service.AtualizarProfessorAsync(new Professor { Id = 1, Nome = "P", Email = "p@p.com", Senha = "senhaNova1" });
+
+            BCrypt.Net.BCrypt.Verify("senhaNova1", existente.Senha).Should().BeTrue();
+        }
     }
 }

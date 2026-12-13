@@ -51,6 +51,22 @@ namespace ApiProvaOnline.Application.DTOs.Requests
         public string Resposta { get; set; } = string.Empty;
     }
 
+    /// <summary>Cadastro de professor ou administrador.</summary>
+    public class CadastrarUsuarioRequest
+    {
+        public string Nome { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string Senha { get; set; } = string.Empty;
+    }
+
+    /// <summary>Edição de professor ou administrador. Senha vazia ou ausente mantém a atual.</summary>
+    public class AtualizarUsuarioRequest
+    {
+        public string Nome { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string? Senha { get; set; }
+    }
+
     /// <summary>Correção manual pelo professor: só a nota muda, nunca a resposta do aluno.</summary>
     public class AtualizarPontuacaoRequest
     {

@@ -57,14 +57,14 @@ builder.Services.AddCors(options =>
         });
 });
 
-// 2. Configurar Entity Framework Core com MySQL
+// 2. Configurar Entity Framework Core com PostgreSQL
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException(
         "ConnectionStrings:DefaultConnection não configurada. Use variáveis de ambiente ou User Secrets.");
 
 builder.Services.AddDbContext<ProvaOnDbContext>(options =>
-    options.UseMySql(connectionString, ServerVersion.Parse("8.0.21-mysql")));
+    options.UseNpgsql(connectionString));
 
 // 3. Registrar Repositories e Unit of Work
 builder.Services.AddScoped<IProvaRepository, ProvaRepository>();
@@ -125,7 +125,7 @@ builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>
     options.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
         | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
     options.ForwardLimit = 1;
-    options.KnownNetworks.Clear();
+    options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
 });
 
@@ -168,7 +168,11 @@ builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
 
-builder.Services.AddControllers()
+builder.Services.AddControllers(options =>
+    {
+        // A API só fala JSON; assim o OpenAPI não lista text/plain e text/json.
+        options.Filters.Add(new Microsoft.AspNetCore.Mvc.ProducesAttribute("application/json"));
+    })
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
@@ -206,6 +210,12 @@ builder.Services.AddSwaggerGen(c =>
             Array.Empty<string>()
         }
     });
+
+    // Contrato com o frontend: campos que não aceitam nulo saem como obrigatórios,
+    // e os anuláveis saem com "nullable". O frontend gera os tipos a partir daqui
+    // (ApiProvaOnline/openapi.json → frontend-next/src/lib/api/schema.d.ts).
+    c.SupportNonNullableReferenceTypes();
+    c.SchemaFilter<ApiProvaOnline.Infrastructure.OpenApi.CamposObrigatoriosSchemaFilter>();
 });
 
 var app = builder.Build();

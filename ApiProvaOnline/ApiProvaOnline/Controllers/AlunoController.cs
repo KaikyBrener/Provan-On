@@ -24,7 +24,7 @@ namespace ApiProvaOnline.Controllers
             _provaService = provaService;
         }
 
-        private async Task<IActionResult?> ValidarPosseDaProvaAsync(int provaId)
+        private async Task<ActionResult?> ValidarPosseDaProvaAsync(int provaId)
         {
             if (!User.IsInRole("professor")) return null;
 
@@ -42,7 +42,7 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> CadastrarAluno([FromBody] AlunoRequest request)
+        public async Task<ActionResult<AlunoDTO>> CadastrarAluno([FromBody] AlunoRequest request)
         {
             if (request.IdProva is not > 0)
                 return BadRequest(new { message = "A prova é obrigatória." });
@@ -58,29 +58,28 @@ namespace ApiProvaOnline.Controllers
             };
 
             await _service.CadastrarAlunoAsync(aluno);
-            var dto = aluno.ToDto();
-            return Created("", dto);
+            return Created("", aluno.ToDto());
         }
 
         [HttpDelete("{id}")]
-        public async Task<IActionResult> RemoverAluno(int id)
+        public async Task<ActionResult<bool>> RemoverAluno(int id)
         {
             var aluno = await _service.BuscarAlunoAsync(id);
             if (aluno == null)
-                return BadRequest("O aluno não foi encontrado");
+                return NotFound(new { message = "O aluno não foi encontrado." });
 
             var erro = await ValidarPosseDaProvaAsync(aluno.IdProva);
             if (erro != null) return erro;
 
             var resultado = await _service.RemoverAlunoAsync(id);
-            if (resultado)
-                return Ok("O aluno foi removido");
+            if (!resultado)
+                return NotFound(new { message = "O aluno não foi encontrado." });
 
-            return BadRequest("O aluno não foi encontrado");
+            return Ok(true);
         }
 
         [HttpGet("{id}")]
-        public async Task<IActionResult> BuscarAluno(int id)
+        public async Task<ActionResult<AlunoDTO>> BuscarAluno(int id)
         {
             var aluno = await _service.BuscarAlunoAsync(id);
             if (aluno == null) return NotFound();
@@ -88,21 +87,19 @@ namespace ApiProvaOnline.Controllers
             var erro = await ValidarPosseDaProvaAsync(aluno.IdProva);
             if (erro != null) return erro;
 
-            var dto = aluno.ToDto();
-            return Ok(dto);
+            return Ok(aluno.ToDto());
         }
 
         [HttpGet]
         [Authorize(Roles = "admin")]
-        public async Task<IActionResult> ListarAlunos()
+        public async Task<ActionResult<IEnumerable<AlunoDTO>>> ListarAlunos()
         {
             var alunos = await _service.ListarAlunoAsync();
-            var dtos = alunos.Select(x => x.ToDto());
-            return Ok(dtos);
+            return Ok(alunos.Select(x => x.ToDto()));
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> AtualizarAluno(int id, [FromBody] AlunoRequest request)
+        public async Task<ActionResult<AlunoDTO>> AtualizarAluno(int id, [FromBody] AlunoRequest request)
         {
             var existente = await _service.BuscarAlunoAsync(id);
             if (existente == null) return NotFound();
@@ -131,33 +128,30 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpGet("{id}/Historico")]
-        public async Task<IActionResult> ObterHistorico(int id)
+        public async Task<ActionResult<IEnumerable<HistoricoAlunoDTO>>> ObterHistorico(int id)
         {
             var aluno = await _service.BuscarAlunoAsync(id);
             if (aluno == null)
-                return NotFound("Nenhum histórico encontrado para o aluno.");
+                return NotFound(new { message = "Nenhum histórico encontrado para o aluno." });
 
             var erro = await ValidarPosseDaProvaAsync(aluno.IdProva);
             if (erro != null) return erro;
 
-            var historico = await _service.HistoricoDeAlunoAsync(id);
-            var lista = historico.ToList();
-
+            var lista = (await _service.HistoricoDeAlunoAsync(id)).ToList();
             if (lista.Count == 0)
-                return NotFound("Nenhum histórico encontrado para o aluno.");
+                return NotFound(new { message = "Nenhum histórico encontrado para o aluno." });
 
             return Ok(lista);
         }
 
         [HttpGet("Prova/{provaId}")]
-        public async Task<IActionResult> ListarAlunosPorProva(int provaId)
+        public async Task<ActionResult<IEnumerable<AlunoDTO>>> ListarAlunosPorProva(int provaId)
         {
             var erro = await ValidarPosseDaProvaAsync(provaId);
             if (erro != null) return erro;
 
             var alunos = await _service.ListarPorProvaAsync(provaId);
-            var dtos = alunos.Select(x => x.ToDto());
-            return Ok(dtos);
+            return Ok(alunos.Select(x => x.ToDto()));
         }
     }
 }

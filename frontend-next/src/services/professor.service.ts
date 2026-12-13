@@ -1,36 +1,19 @@
-import { api } from '@/lib/axios';
+import { api, dados, type Esquemas } from '@/lib/api/client';
 
-export interface Professor {
-  id: number;
-  nome: string;
-  email: string;
-  dataHoraRegistro?: string;
-  senha?: string;
-}
+export type Professor = Esquemas['ProfessorDTO'];
+export type CadastrarProfessor = Esquemas['CadastrarUsuarioRequest'];
+/** Senha vazia ou ausente mantém a atual. */
+export type AtualizarProfessor = Esquemas['AtualizarUsuarioRequest'];
 
 export const professorService = {
-  listar: async (): Promise<Professor[]> => {
-    const { data } = await api.get('/Professor');
-    return data;
-  },
-  
-  buscar: async (id: number): Promise<Professor> => {
-    const { data } = await api.get(`/Professor/${id}`);
-    return data;
-  },
-  
-  criar: async (professor: Partial<Professor>): Promise<Professor> => {
-    const { data } = await api.post('/Professor', professor);
-    return data;
-  },
-  
-  atualizar: async (id: number, professor: Partial<Professor>): Promise<Professor> => {
-    const { data } = await api.put(`/Professor/${id}`, professor);
-    return data;
-  },
-  
-  remover: async (id: number): Promise<boolean> => {
-    const { status } = await api.delete(`/Professor/${id}`);
-    return status === 200 || status === 204;
-  }
+  listar: () => dados(api.GET('/api/Professor')),
+
+  buscar: (id: number) => dados(api.GET('/api/Professor/{id}', { params: { path: { id } } })),
+
+  criar: (body: CadastrarProfessor) => dados(api.POST('/api/Professor', { body })),
+
+  atualizar: (id: number, body: AtualizarProfessor) =>
+    dados(api.PUT('/api/Professor/{id}', { params: { path: { id } }, body })),
+
+  remover: (id: number) => dados(api.DELETE('/api/Professor/{id}', { params: { path: { id } } })),
 };

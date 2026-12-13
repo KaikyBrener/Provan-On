@@ -9,6 +9,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PlusCircle, Search, Trash2, Edit, Copy } from "lucide-react";
 import Link from "next/link";
+import { statusDaProva, rotuloDoStatus, corDoStatus } from "@/lib/prova";
 import { useState } from "react";
 
 export default function ProvasListPage() {
@@ -109,8 +110,8 @@ export default function ProvasListPage() {
                       )}
                     </td>
                     <td className="px-6 py-4">
-                      <span className={`px-2.5 py-1 text-[11px] font-bold rounded-full border ${prova.ativa !== false ? 'bg-green-50 text-green-700 border-green-200' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
-                        {prova.ativa !== false ? 'Ativa' : 'Inativa'}
+                      <span className={`px-2.5 py-1 text-[11px] font-bold rounded-full border ${corDoStatus[statusDaProva(prova)]}`}>
+                        {rotuloDoStatus[statusDaProva(prova)]}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">

@@ -2,8 +2,6 @@ namespace ApiProvaOnline.Models
 {
     public class Prova : BaseEntity
     {
-        internal int? TotalQuestoes;
-
         public string Titulo { get; set; } = string.Empty;
 
         public DateTime DataHoraInicio { get; set; }

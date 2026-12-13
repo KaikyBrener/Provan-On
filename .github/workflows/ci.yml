@@ -1,0 +1,103 @@
+name: CI
+
+# Roda em todo PR para a main e em todo push na main.
+# Os jobs "API" e "Web" são as checagens exigidas na proteção da branch.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API
+    runs-on: ubuntu-latest
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+      # Saída em inglês para o grep do alerta de vulnerabilidade.
+      DOTNET_CLI_UI_LANGUAGE: en
+    defaults:
+      run:
+        working-directory: ApiProvaOnline
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore ApiProvaOnline.sln
+
+      # Aviso novo quebra a CI: a solução está com zero avisos.
+      - name: Build
+        run: dotnet build ApiProvaOnline.sln --no-restore -c Release -warnaserror
+
+      - name: Testes
+        run: dotnet test ApiProvaOnline.sln --no-build -c Release
+
+      - name: Pacotes vulneráveis
+        run: |
+          dotnet list ApiProvaOnline.sln package --vulnerable --include-transitive | tee vulneraveis.txt
+          if grep -q "has the following vulnerable packages" vulneraveis.txt; then
+            echo "::error::Há pacotes NuGet com vulnerabilidade conhecida (lista acima)."
+            exit 1
+          fi
+
+      # O contrato versionado precisa ser o que a API gera hoje.
+      - name: Contrato OpenAPI atualizado
+        shell: pwsh
+        working-directory: .
+        run: |
+          ./scripts/gerar-openapi.ps1 -SoApi
+          git diff --exit-code -- ApiProvaOnline/openapi.json
+          if ($LASTEXITCODE -ne 0) {
+            Write-Output "::error::ApiProvaOnline/openapi.json está desatualizado. Rode ./scripts/gerar-openapi.ps1 e versione o resultado."
+            exit 1
+          }
+
+  web:
+    name: Web
+    runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    defaults:
+      run:
+        working-directory: frontend-next
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend-next/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      # Os tipos do frontend precisam ser os gerados do openapi.json versionado.
+      - name: Tipos da API atualizados
+        run: |
+          npm run api:tipos
+          if ! git diff --exit-code -- src/lib/api/schema.d.ts; then
+            echo "::error::src/lib/api/schema.d.ts está desatualizado. Rode npm run api:tipos e versione o resultado."
+            exit 1
+          fi
+
+      - name: Tipos
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build

@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using ApiProvaOnline.Models;
+using ApiProvaOnline.Application.DTOs.Requests;
+using ApiProvaOnline.Application.DTOs.Responses;
 using ApiProvaOnline.Application.Services;
 using ApiProvaOnline.Application.Mappings;
 using Microsoft.AspNetCore.Mvc;
@@ -19,47 +21,44 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> CadastrarAdministrativo([FromBody] Administrativo administrativo)
+        public async Task<ActionResult<AdministrativoDTO>> CadastrarAdministrativo([FromBody] CadastrarUsuarioRequest request)
         {
+            var administrativo = new Administrativo { Nome = request.Nome, Email = request.Email, Senha = request.Senha };
             await _service.CadastrarAdministrativoAsync(administrativo);
-            var dto = administrativo.ToDto();
-            return Created("", dto);
+            return Created("", administrativo.ToDto());
         }
 
         [HttpDelete("{id}")]
-        public async Task<IActionResult> RemoverAdministrativo(int id)
+        public async Task<ActionResult<bool>> RemoverAdministrativo(int id)
         {
             bool resultado = await _service.RemoverAdministrativoAsync(id);
-            if (resultado)
-                return Ok("Alteração realizada com sucesso!");
-            else
-                return NotFound("Administrador não encontrado.");
+            if (!resultado) return NotFound(new { message = "Administrador não encontrado." });
+            return Ok(true);
         }
 
         [HttpGet("{id}")]
-        public async Task<IActionResult> BuscarAdministrativo(int id)
+        public async Task<ActionResult<AdministrativoDTO>> BuscarAdministrativo(int id)
         {
             var administrativo = await _service.BuscarAdministrativoAsync(id);
             if (administrativo == null) return NotFound();
-            var dto = administrativo.ToDto();
-            return Ok(dto);
+            return Ok(administrativo.ToDto());
         }
 
         [HttpGet]
-        public async Task<IActionResult> ListarAdministrativo()
+        public async Task<ActionResult<IEnumerable<AdministrativoDTO>>> ListarAdministrativo()
         {
             var administrativos = await _service.ListarAdministrativoAsync();
-            var dtos = administrativos.Select(x => x.ToDto());
-            return Ok(dtos);
+            return Ok(administrativos.Select(x => x.ToDto()));
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> AtualizarAdministrativo(int id, [FromBody] Administrativo administrativo)
+        public async Task<ActionResult<AdministrativoDTO>> AtualizarAdministrativo(int id, [FromBody] AtualizarUsuarioRequest request)
         {
-            administrativo.Id = id;
-            await _service.AtualizarAdministrativoAsync(administrativo);
-            var dto = administrativo.ToDto();
-            return Ok(dto);
+            var administrativo = new Administrativo { Id = id, Nome = request.Nome, Email = request.Email, Senha = request.Senha ?? string.Empty };
+            var result = await _service.AtualizarAdministrativoAsync(administrativo);
+            if (!result) return NotFound();
+            var atualizado = await _service.BuscarAdministrativoAsync(id);
+            return Ok(atualizado!.ToDto());
         }
     }
 }

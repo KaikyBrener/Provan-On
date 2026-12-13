@@ -6,7 +6,13 @@ import { alunoService } from "@/services/aluno.service";
 import { provaService } from "@/services/prova.service";
 import { DashboardCard } from "@/components/ui/DashboardCard";
 import { Users, UsersRound, FileText } from "lucide-react";
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import dynamic from "next/dynamic";
+
+// Recharts só carrega quando o gráfico aparece, fora do JS inicial da página.
+const GraficoCadastrosMensais = dynamic(() => import("@/components/charts/GraficoCadastrosMensais"), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-lg bg-slate-100" />,
+});
 
 export default function AdminDashboardPage() {
   const { data: professores, isLoading: loadingProfessores } = useQuery({
@@ -26,7 +32,7 @@ export default function AdminDashboardPage() {
 
   const isLoading = loadingProfessores || loadingAlunos || loadingProvas;
 
-  // Mocked chart data grouped by month
+  // Cadastros por mês, contados a partir das listas carregadas acima
   const chartData = [
     { name: 'Jan', provas: 0, alunos: 0 },
     { name: 'Fev', provas: 0, alunos: 0 },
@@ -87,29 +93,7 @@ export default function AdminDashboardPage() {
       <div className="bg-surface border border-border rounded-xl p-6 shadow-sm">
         <h3 className="text-lg font-semibold text-text-main mb-6">Cadastros por Mês</h3>
         <div className="h-[300px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-              <defs>
-                <linearGradient id="colorProvas" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.8}/>
-                  <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
-                </linearGradient>
-                <linearGradient id="colorAlunos" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.8}/>
-                  <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
-                </linearGradient>
-              </defs>
-              <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
-              <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-              <Tooltip 
-                contentStyle={{ borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-              />
-              <Legend />
-              <Area type="monotone" dataKey="provas" name="Provas Criadas" stroke="#3b82f6" fillOpacity={1} fill="url(#colorProvas)" />
-              <Area type="monotone" dataKey="alunos" name="Alunos Cadastrados" stroke="#10b981" fillOpacity={1} fill="url(#colorAlunos)" />
-            </AreaChart>
-          </ResponsiveContainer>
+          <GraficoCadastrosMensais dados={chartData} />
         </div>
       </div>
     </div>

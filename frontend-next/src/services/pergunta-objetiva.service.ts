@@ -1,29 +1,16 @@
-import { api } from '@/lib/axios';
+import { api, dados, type Esquemas } from '@/lib/api/client';
 
-export interface PerguntaObjetiva {
-  id?: number;
-  titulo: string;
-  descricao: string;
-  opcaoA: string;
-  opcaoB: string;
-  opcaoC: string;
-  opcaoD: string;
-  opcaoCorreta: string;
-  idProva: number;
-  pontuacao: number;
-}
+/** Pergunta objetiva como o aluno vê na prova: sem a alternativa correta. */
+export type PerguntaObjetivaDaProva = Esquemas['ListarPerguntarProvaDTO'];
+/** Pergunta objetiva completa (admin e professor), com a alternativa correta. */
+export type PerguntaObjetiva = Esquemas['PerguntaObjetivaDTO'];
+export type PerguntaObjetivaRequest = Esquemas['PerguntaObjetivaRequest'];
 
 export const perguntaObjetivaService = {
-  async listarPorProva(provaId: number) {
-    const response = await api.get<PerguntaObjetiva[]>(`/PerguntaObjetiva/Prova/${provaId}`);
-    return response.data;
-  },
-  async criar(data: PerguntaObjetiva) {
-    const response = await api.post<PerguntaObjetiva>('/PerguntaObjetiva', data);
-    return response.data;
-  },
-  async remover(id: number) {
-    await api.delete(`/PerguntaObjetiva/${id}`);
-    return true;
-  }
+  listarPorProva: (provaId: number) =>
+    dados(api.GET('/api/PerguntaObjetiva/Prova/{provaId}', { params: { path: { provaId } } })),
+
+  criar: (body: PerguntaObjetivaRequest) => dados(api.POST('/api/PerguntaObjetiva', { body })),
+
+  remover: (id: number) => dados(api.DELETE('/api/PerguntaObjetiva/{id}', { params: { path: { id } } })),
 };

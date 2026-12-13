@@ -1,15 +1,16 @@
 namespace ApiProvaOnline.Application.DTOs
 {
+    /// <summary>Pergunta objetiva vista pelo aluno durante a prova: sem a alternativa correta.</summary>
     public class ListarPerguntarProvaDTO
     {
-        public int id { get; set; }
+        public int Id { get; set; }
 
-        public string titulo { get; set; } = string.Empty;
+        public string Titulo { get; set; } = string.Empty;
 
-        public string descricao { get; set; } = string.Empty;
+        public string Descricao { get; set; } = string.Empty;
 
-        /// <summary>Alias de descricao — campo esperado pelo frontend (prova.js).</summary>
-        public string enunciado { get; set; } = string.Empty;
+        /// <summary>Mesmo texto de Descricao.</summary>
+        public string Enunciado { get; set; } = string.Empty;
 
         public string OpcaoA { get; set; } = string.Empty;
 
@@ -19,11 +20,9 @@ namespace ApiProvaOnline.Application.DTOs
 
         public string OpcaoD { get; set; } = string.Empty;
 
-        public double pontuacao { get; set; }
+        public double Pontuacao { get; set; }
 
-        /// <summary>Array de alternativas no formato esperado pelo frontend (prova.js).</summary>
-        public List<string> alternativas { get; set; } = new();
+        /// <summary>As quatro alternativas, na ordem A, B, C, D.</summary>
+        public List<string> Alternativas { get; set; } = new();
     }
 }
-
-

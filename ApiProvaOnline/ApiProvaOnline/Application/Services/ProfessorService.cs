@@ -51,12 +51,11 @@ namespace ApiProvaOnline.Application.Services
             existente.Nome = professor.Nome;
             existente.Email = professor.Email;
             
-            if (!string.IsNullOrEmpty(professor.Senha) && !professor.Senha.StartsWith("$2a$"))
+            // Senha vazia mantém a atual. A data de registro não muda na edição.
+            if (!string.IsNullOrEmpty(professor.Senha))
             {
                 existente.Senha = BCrypt.Net.BCrypt.HashPassword(professor.Senha);
             }
-
-            existente.DataHoraRegistro = professor.DataHoraRegistro;
 
             _repository.Update(existente);
             await _unitOfWork.CommitAsync();

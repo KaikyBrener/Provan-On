@@ -1,9 +1,7 @@
 using ApiProvaOnline.Application.Interfaces;
 using ApiProvaOnline.Application.DTOs;
 using ApiProvaOnline.Models;
-using ApiProvaOnline.Application.DTOs;
 using Microsoft.EntityFrameworkCore;
-using ApiProvaOnline.Application.DTOs;
 
 namespace ApiProvaOnline.Application.Services
 {

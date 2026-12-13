@@ -9,15 +9,7 @@ import { DashboardCard } from "@/components/ui/DashboardCard";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { BookOpen, Users, CheckCircle, BarChart3, PlusCircle } from "lucide-react";
 import Link from "next/link";
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer
-} from "recharts";
+import { statusDaProva, rotuloDoStatus, corDoStatus } from "@/lib/prova";
 
 export default function ProfessorDashboard() {
   const user = authService.getUser();
@@ -46,24 +38,12 @@ export default function ProfessorDashboard() {
   // Estatísticas
   const totalProvas = provas?.length || 0;
   
-  // Usaremos o length de pontuacoes como número de avaliações realizadas (cada pontuacao é um aluno que respondeu)
+  // Cada item de pontuacoes é um aluno que respondeu uma prova.
   const totalAvaliacoes = pontuacoes?.length || 0;
-  
-  // Número de alunos únicos não é trivial sem a API enviar, então usaremos totalAvaliacoes como proxy no mockup
-  const totalAlunos = totalAvaliacoes;
+  const totalAlunos = new Set(pontuacoes?.map((p) => p.idAluno)).size;
 
-  const somaNotas = pontuacoes?.reduce((acc, p) => acc + (p.pontuacaoFinal || p.pontuacao || p.nota || 0), 0) || 0;
+  const somaNotas = pontuacoes?.reduce((acc, p) => acc + p.pontuacaoFinal, 0) || 0;
   const mediaGeral = totalAvaliacoes > 0 ? (somaNotas / totalAvaliacoes).toFixed(1) : "0.0";
-
-  // Mock dados para gráfico mensal para ilustrar
-  const chartData = [
-    { name: "Jan", media: 6.5 },
-    { name: "Fev", media: 7.2 },
-    { name: "Mar", media: 6.8 },
-    { name: "Abr", media: 8.1 },
-    { name: "Mai", media: 7.9 },
-    { name: "Jun", media: parseFloat(mediaGeral) > 0 ? parseFloat(mediaGeral) : 8.5 }
-  ];
 
   return (
     <>
@@ -106,32 +86,9 @@ export default function ProfessorDashboard() {
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Gráfico */}
-        <div className="lg:col-span-2 bg-surface border border-border rounded-xl p-6 shadow-sm">
-          <h3 className="text-lg font-bold text-text-main mb-6">Desempenho Médio</h3>
-          <div className="h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="colorMedia" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#2563EB" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#2563EB" stopOpacity={0}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#64748B', fontSize: 12}} dy={10} />
-                <YAxis axisLine={false} tickLine={false} tick={{fill: '#64748B', fontSize: 12}} />
-                <Tooltip 
-                  contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                  itemStyle={{ color: '#0F172A', fontWeight: 600 }}
-                />
-                <Area type="monotone" dataKey="media" stroke="#2563EB" strokeWidth={3} fillOpacity={1} fill="url(#colorMedia)" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
+      {/* O gráfico de desempenho mensal saiu: mostrava dados fixos de exemplo.
+          Volta quando a API tiver a média por período. */}
+      <div>
         {/* Provas Recentes */}
         <div className="bg-surface border border-border rounded-xl p-6 shadow-sm">
           <div className="flex items-center justify-between mb-6">
@@ -149,8 +106,8 @@ export default function ProfessorDashboard() {
                     <h4 className="text-sm font-bold text-text-main line-clamp-1">{prova.titulo}</h4>
                     <p className="text-xs text-text-muted mt-0.5">{prova.codigo || 'Sem código'}</p>
                   </div>
-                  <span className={`px-2.5 py-1 text-[10px] font-bold rounded-full ${prova.ativa !== false ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'}`}>
-                    {prova.ativa !== false ? 'Ativa' : 'Inativa'}
+                  <span className={`px-2.5 py-1 text-[10px] font-bold rounded-full border ${corDoStatus[statusDaProva(prova)]}`}>
+                    {rotuloDoStatus[statusDaProva(prova)]}
                   </span>
                 </div>
               ))}

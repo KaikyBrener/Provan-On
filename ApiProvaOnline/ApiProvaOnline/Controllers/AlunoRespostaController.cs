@@ -1,5 +1,7 @@
 using ApiProvaOnline.Models;
 using ApiProvaOnline.Application.DTOs.Requests;
+using ApiProvaOnline.Application.DTOs.Responses;
+using ApiProvaOnline.Application.Mappings;
 using ApiProvaOnline.Application.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
@@ -27,7 +29,8 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpPost("CadastrarAlunoResposta")]
-        public async Task<IActionResult> CadastrarAlunoResposta([FromBody] CadastrarRespostaDiscursivaRequest request)
+        [Authorize(Roles = "aluno")]
+        public async Task<ActionResult<OkResponse>> CadastrarAlunoResposta([FromBody] CadastrarRespostaDiscursivaRequest request)
         {
             if (!int.TryParse(User.FindFirstValue("AlunoId"), out var tokenAlunoId) ||
                 !int.TryParse(User.FindFirstValue("ProvaId"), out var tokenProvaId))
@@ -71,13 +74,13 @@ namespace ApiProvaOnline.Controllers
                 return Conflict(new { message = ex.Message });
             }
 
-            return Ok(new { ok = true });
+            return Ok(new OkResponse());
         }
 
         /// <summary>
         /// Admin passa direto. Professor só acessa respostas de perguntas das provas dele.
         /// </summary>
-        private async Task<IActionResult?> ValidarPosseDaRespostaAsync(AlunoResposta resposta)
+        private async Task<ActionResult?> ValidarPosseDaRespostaAsync(AlunoResposta resposta)
         {
             if (!User.IsInRole("professor")) return null;
 
@@ -97,10 +100,10 @@ namespace ApiProvaOnline.Controllers
 
         [HttpDelete("RemoverAlunoResposta/{id}")]
         [Authorize(Roles = "admin,professor")]
-        public async Task<IActionResult> RemoverAlunoResposta(int id)
+        public async Task<ActionResult<bool>> RemoverAlunoResposta(int id)
         {
             var resposta = await _service.BuscarAlunoRespostaAsync(id);
-            if (resposta == null) return NotFound("Resposta não encontrada");
+            if (resposta == null) return NotFound(new { message = "Resposta não encontrada." });
 
             var erro = await ValidarPosseDaRespostaAsync(resposta);
             if (erro != null) return erro;
@@ -109,12 +112,12 @@ namespace ApiProvaOnline.Controllers
             if (resultado)
                 return Ok(resultado);
             else
-                return NotFound("Resposta não encontrada");
+                return NotFound(new { message = "Resposta não encontrada." });
         }
 
         [HttpGet("BuscarAlunoResposta/{id}")]
         [Authorize(Roles = "admin,professor")]
-        public async Task<IActionResult> BuscarAlunoResposta(int id)
+        public async Task<ActionResult<AlunoRespostaDTO>> BuscarAlunoResposta(int id)
         {
             var resposta = await _service.BuscarAlunoRespostaAsync(id);
             if (resposta == null) return NotFound();
@@ -122,15 +125,15 @@ namespace ApiProvaOnline.Controllers
             var erro = await ValidarPosseDaRespostaAsync(resposta);
             if (erro != null) return erro;
 
-            return Ok(resposta);
+            return Ok(resposta.ToDto());
         }
 
         [HttpPut("AtualizarAlunoResposta/{id}")]
         [Authorize(Roles = "admin,professor")]
-        public async Task<IActionResult> AtualizarAlunoResposta(int id, [FromBody] AtualizarPontuacaoRequest request)
+        public async Task<ActionResult<bool>> AtualizarAlunoResposta(int id, [FromBody] AtualizarPontuacaoRequest request)
         {
             var resposta = await _service.BuscarAlunoRespostaAsync(id);
-            if (resposta == null) return NotFound("Resposta não encontrada");
+            if (resposta == null) return NotFound(new { message = "Resposta não encontrada." });
 
             var erro = await ValidarPosseDaRespostaAsync(resposta);
             if (erro != null) return erro;
@@ -139,7 +142,7 @@ namespace ApiProvaOnline.Controllers
             if (resultado)
                 return Ok(resultado);
             else
-                return NotFound("Resposta não encontrada");
+                return NotFound(new { message = "Resposta não encontrada." });
         }
     }
 }
