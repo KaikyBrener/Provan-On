@@ -17,6 +17,8 @@ paths:
 - Saída: DTOs em `Application/DTOs/Responses`, mapeados à mão em `Application/Mappings/Mapeamentos.cs`. Nunca devolver entidade: o fixup do EF pode trazer navegações (pergunta com `OpcaoCorreta`, aluno com respostas).
 - Validação com FluentValidation, em `Application/Validators`, sobre o DTO de entrada. Limites de tamanho iguais aos da coluna.
 - Nomes de propriedade em PascalCase; o JSON sai em camelCase. O nome no JSON é contrato com o frontend: renomear é mudança que quebra.
+- Toda action declara o tipo da resposta com `ActionResult<T>`. Propriedade que pode faltar é anulável (`string?`, `int?`); o OpenAPI marca as demais como obrigatórias.
+- Mudou rota, DTO ou tipo de retorno? Rodar `./scripts/gerar-openapi.ps1` na raiz e versionar `ApiProvaOnline/openapi.json` e os tipos do frontend. A CI falha se estiverem desatualizados.
 - Erro para o cliente sai como `{ message: "..." }`. Nunca devolver exceção ou stack trace.
 
 ## Autorização

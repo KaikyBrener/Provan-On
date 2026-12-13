@@ -10,17 +10,18 @@ O `frontend-next/CLAUDE.md` (gerado pelo `next dev`) vale junto com estas regras
 ## Organização
 
 - Uma pasta por papel em `src/app/`: `admin`, `professor`, `aluno`. Layout de cada papel cuida da checagem de sessão.
-- Chamadas à API só em `src/services/`, usando o cliente de `src/lib/`. Tela não chama `fetch` nem o cliente direto.
+- Chamadas à API só em `src/services/`, com o cliente tipado de `src/lib/api/client.ts` (`api.GET("/api/...")` dentro de `dados(...)`). Tela não chama `fetch` nem o cliente direto.
 - Componentes reutilizáveis em `src/components/ui`; layouts em `src/components/layout`.
 - Hooks de navegador (`sessionStorage`, montagem) em `src/lib/hooks.ts`, com `useSyncExternalStore`. Não usar `setState` dentro de `useEffect` para isso.
 
 ## Contrato com a API
 
-- O nome do campo é o que a API devolve em camelCase (`codigo`, `dataHoraRegistro`, `pontuacaoFinal`). Não adivinhar com `a || b || c`.
-- Toda chamada declara o tipo da resposta.
+- Os tipos gerados em `src/lib/api/schema.d.ts` são a fonte da verdade. Não editar esse arquivo nem escrever interface à mão para DTO da API: usar `Esquemas["NomeDoDTO"]` de `src/lib/api/client.ts`.
+- Mudou rota ou DTO na API? Rodar `./scripts/gerar-openapi.ps1` na raiz e versionar `ApiProvaOnline/openapi.json` e `schema.d.ts`. A CI falha se estiverem desatualizados.
+- Não adivinhar nome de campo com `a || b || c`: se o tipo não tem o campo, a API não manda.
 - Datas trafegam em ISO 8601 com `Z`. Para enviar um `datetime-local`, usar `new Date(valor).toISOString()`. Para exibir, `toLocaleString("pt-BR")`. Data sem hora (`dataNascimento`) usa só os 10 primeiros caracteres.
-- Erro da API vem em `response.data.message`; mostrar com `mensagemDeErro` (`src/lib/erros.ts`).
-- 403 com `disponivelEm` em `PontuacaoAluno` significa "nota ainda não liberada", não erro.
+- Erro da API chega como `ErroApi` (status e corpo); mostrar com `mensagemDeErro` (`src/lib/erros.ts`).
+- `ErroApi` com status 403 em `pontuacaoAluno` e corpo `NotaIndisponivelResponse` significa "nota ainda não liberada", não erro.
 
 ## Formulários
 

@@ -77,5 +77,17 @@ Use essa senha na string de conexão do passo 2 e rode `.\dev.ps1 -SemBanco`.
 
 ```powershell
 dotnet test ApiProvaOnline\ApiProvaOnline.sln
-cd frontend-next; npx tsc --noEmit; npm run lint
+cd frontend-next; npm run typecheck; npm run lint; npm run build
 ```
+
+A CI (`.github/workflows/ci.yml`) roda o mesmo em todo PR para a `main`.
+
+### Contrato entre a API e o frontend
+
+O frontend usa tipos gerados do OpenAPI da API. Depois de mudar uma rota, um DTO ou o tipo de retorno de um controller, rode na raiz:
+
+```powershell
+.\scripts\gerar-openapi.ps1
+```
+
+Ele regenera `ApiProvaOnline/openapi.json` e `frontend-next/src/lib/api/schema.d.ts` sem precisar de banco nem da API rodando. Versione os dois arquivos: a CI falha se estiverem desatualizados.

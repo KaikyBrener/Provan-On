@@ -27,6 +27,10 @@ npm ci
 npm run typecheck
 npm run lint
 npm run build
+
+# Contrato da API (na raiz): regenera ApiProvaOnline/openapi.json e
+# frontend-next/src/lib/api/schema.d.ts depois de mudar rota ou DTO
+.\scripts\gerar-openapi.ps1
 ```
 
 Antes de abrir PR, os quatro precisam passar: `dotnet test`, `npm run typecheck`, `npm run lint`, `npm run build`. É o mesmo que a CI (`.github/workflows/ci.yml`) roda. Regra de negócio nova vem com teste.
@@ -42,6 +46,7 @@ Antes de abrir PR, os quatro precisam passar: `dotnet test`, `npm run typecheck`
 
 - **Acesso:** todo endpoint tem `[Authorize]` com papel ou `[AllowAnonymous]` explícito; professor só mexe nas próprias provas; aluno só nos próprios dados. Detalhes em `.claude/rules/backend.md`.
 - **Dados sensíveis:** a API nunca devolve entidade, senha, gabarito ou nota antes do fim da prova; devolve DTO.
+- **Contrato:** o OpenAPI gerado (`ApiProvaOnline/openapi.json` → `frontend-next/src/lib/api/schema.d.ts`) é a fonte da verdade entre API e frontend. Os dois arquivos são gerados; não editar à mão.
 - **Datas:** instantes em UTC (`timestamptz`, JSON com `Z`); data sem hora como `date` (ex.: `DataNascimento`). O navegador converte para o fuso do usuário.
 - **Banco:** schema só muda por migration do EF. Nunca rodar `dotnet ef database update` fora do banco local.
 - **Segredos:** connection string, `Jwt:Key` e senhas ficam em user-secrets ou variáveis de ambiente, nunca no repositório.
