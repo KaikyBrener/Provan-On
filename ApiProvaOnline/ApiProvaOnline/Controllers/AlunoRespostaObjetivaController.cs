@@ -1,5 +1,8 @@
 using ApiProvaOnline.Application.Interfaces;
+using ApiProvaOnline.Application.DTOs;
 using ApiProvaOnline.Application.DTOs.Requests;
+using ApiProvaOnline.Application.DTOs.Responses;
+using ApiProvaOnline.Application.Mappings;
 using ApiProvaOnline.Models;
 using ApiProvaOnline.Application.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -31,7 +34,8 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpPost("CadastrarAlunoRespostaObjetiva")]
-        public async Task<IActionResult> CadastrarAlunoRespostaObjetiva(
+        [Authorize(Roles = "aluno")]
+        public async Task<ActionResult<OkResponse>> CadastrarAlunoRespostaObjetiva(
             [FromBody] CadastrarRespostaObjetivaRequest request)
         {
             if (!int.TryParse(User.FindFirstValue("AlunoId"), out var tokenAlunoId) ||
@@ -82,10 +86,10 @@ namespace ApiProvaOnline.Controllers
 
             // Não devolve a entidade: ela carrega a pontuação e, pelo fixup do EF,
             // pode trazer a pergunta com a alternativa correta.
-            return Ok(new { ok = true });
+            return Ok(new OkResponse());
         }
 
-        private async Task<IActionResult?> ValidarPosseDaProvaAsync(int provaId)
+        private async Task<ActionResult?> ValidarPosseDaProvaAsync(int provaId)
         {
             if (!User.IsInRole("professor")) return null;
 
@@ -102,7 +106,7 @@ namespace ApiProvaOnline.Controllers
             return null;
         }
 
-        private async Task<IActionResult?> ValidarPosseDaRespostaAsync(AlunoRespostaObjetiva resposta)
+        private async Task<ActionResult?> ValidarPosseDaRespostaAsync(AlunoRespostaObjetiva resposta)
         {
             if (!User.IsInRole("professor")) return null;
 
@@ -115,23 +119,23 @@ namespace ApiProvaOnline.Controllers
 
         [HttpDelete("RemoverAlunoRespostaObjetivo/{id}")]
         [Authorize(Roles = "admin,professor")]
-        public async Task<IActionResult> RemoverAlunoRespostaObjetiva(int id)
+        public async Task<ActionResult<bool>> RemoverAlunoRespostaObjetiva(int id)
         {
             var resposta = await _service.BuscarAlunoRespostaObjetivaAsync(id);
-            if (resposta == null) return NotFound("Aluno não encontrado.");
+            if (resposta == null) return NotFound(new { message = "Resposta não encontrada." });
 
             var erro = await ValidarPosseDaRespostaAsync(resposta);
             if (erro != null) return erro;
 
             var resultado = await _service.RemoverAlunoRespostaObjetivaAsync(id);
-            if (resultado) return Ok("Alteração realizada com sucesso!");
+            if (!resultado) return NotFound(new { message = "Resposta não encontrada." });
 
-            return NotFound("Aluno não encontrado.");
+            return Ok(true);
         }
 
         [HttpGet("BuscarAlunoRespostaObjetiva/{id}")]
         [Authorize(Roles = "admin,professor")]
-        public async Task<IActionResult> BuscarAlunoRespostaObjetiva(int id)
+        public async Task<ActionResult<AlunoRespostaObjetivaDTO>> BuscarAlunoRespostaObjetiva(int id)
         {
             var resposta = await _service.BuscarAlunoRespostaObjetivaAsync(id);
             if (resposta == null) return NotFound();
@@ -139,12 +143,12 @@ namespace ApiProvaOnline.Controllers
             var erro = await ValidarPosseDaRespostaAsync(resposta);
             if (erro != null) return erro;
 
-            return Ok(resposta);
+            return Ok(resposta.ToDto());
         }
 
         [HttpPut("AtualizarAlunoRespostaObjetiva/{id}")]
         [Authorize(Roles = "admin,professor")]
-        public async Task<IActionResult> AtualizarAlunoRespostaObjetiva(
+        public async Task<ActionResult<OkResponse>> AtualizarAlunoRespostaObjetiva(
             int id, [FromBody] AtualizarPontuacaoRequest request)
         {
             var existente = await _service.BuscarAlunoRespostaObjetivaAsync(id);
@@ -154,7 +158,7 @@ namespace ApiProvaOnline.Controllers
             if (erro != null) return erro;
 
             await _service.AtualizarPontuacaoAsync(id, request.PontuacaoFinal);
-            return Ok(new { ok = true });
+            return Ok(new OkResponse());
         }
 
         /// <summary>
@@ -163,17 +167,24 @@ namespace ApiProvaOnline.Controllers
         /// </summary>
         [HttpPost("CorrigirProva")]
         [Authorize(Roles = "admin,professor")]
-        public async Task<IActionResult> CorrigirProva(int alunoId, int provaId)
+        public async Task<ActionResult<OkResponse>> CorrigirProva(int alunoId, int provaId)
         {
             var erro = await ValidarPosseDaProvaAsync(provaId);
             if (erro != null) return erro;
 
             await _correcaoService.CorrigirProvaAsync(alunoId, provaId);
-            return Ok("Prova corrigida com sucesso.");
+            return Ok(new OkResponse());
         }
 
+        /// <summary>
+        /// Nota parcial do aluno. Para o próprio aluno, só depois do fim da prova:
+        /// antes disso responde 403 com o horário de liberação (NotaIndisponivelResponse).
+        /// </summary>
         [HttpGet("PontuacaoAluno")]
-        public async Task<IActionResult> CalcularPontuacao(int alunoId, int provaId)
+        [Authorize(Roles = "aluno,admin,professor")]
+        [ProducesResponseType(typeof(ResultadoParcialDTO), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(NotaIndisponivelResponse), StatusCodes.Status403Forbidden)]
+        public async Task<ActionResult<ResultadoParcialDTO>> CalcularPontuacao(int alunoId, int provaId)
         {
             if (User.IsInRole("aluno"))
             {
@@ -189,20 +200,16 @@ namespace ApiProvaOnline.Controllers
                     return NotFound(new { message = "Prova não encontrada." });
 
                 if (DateTime.UtcNow <= prova.DataHoraFim)
-                    return StatusCode(StatusCodes.Status403Forbidden, new
+                    return StatusCode(StatusCodes.Status403Forbidden, new NotaIndisponivelResponse
                     {
-                        message = "A nota fica disponível depois que a prova encerrar.",
-                        disponivelEm = prova.DataHoraFim
+                        Message = "A nota fica disponível depois que a prova encerrar.",
+                        DisponivelEm = prova.DataHoraFim
                     });
             }
             else if (User.IsInRole("professor"))
             {
                 var erro = await ValidarPosseDaProvaAsync(provaId);
                 if (erro != null) return erro;
-            }
-            else if (!User.IsInRole("admin"))
-            {
-                return Forbid();
             }
 
             var pontuacao = await _correcaoService.CalcularPontuacaoAsync(alunoId, provaId);
@@ -211,7 +218,7 @@ namespace ApiProvaOnline.Controllers
 
         [HttpGet("ListarPontuacoesProva/{provaId}")]
         [Authorize(Roles = "admin,professor")]
-        public async Task<IActionResult> ListarPontuacoesProva(int provaId)
+        public async Task<ActionResult<IEnumerable<AlunoPontuacaoDTO>>> ListarPontuacoesProva(int provaId)
         {
             var erro = await ValidarPosseDaProvaAsync(provaId);
             if (erro != null) return erro;

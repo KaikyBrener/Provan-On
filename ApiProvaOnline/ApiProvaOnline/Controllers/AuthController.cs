@@ -26,7 +26,7 @@ namespace ApiProvaOnline.Controllers
         [HttpPost("login")]
         [AllowAnonymous]
         [EnableRateLimiting("login")]
-        public async Task<IActionResult> Login([FromBody] LoginRequest request)
+        public async Task<ActionResult<LoginResponse>> Login([FromBody] LoginRequest request)
         {
             // Tenta logar como professor
             var professor = await _professorService.LoginProfessorAsync(request.Email, request.Senha);
@@ -36,7 +36,7 @@ namespace ApiProvaOnline.Controllers
                 return Ok(new LoginResponse
                 {
                     Token = token,
-                    Usuario = new { id = professor.Id, nome = professor.Nome, email = professor.Email, role = "professor" }
+                    Usuario = new UsuarioLogadoDTO { Id = professor.Id, Nome = professor.Nome, Email = professor.Email, Role = "professor" }
                 });
             }
 
@@ -48,7 +48,7 @@ namespace ApiProvaOnline.Controllers
                 return Ok(new LoginResponse
                 {
                     Token = token,
-                    Usuario = new { id = admin.Id, nome = admin.Nome, email = admin.Email, role = "admin" }
+                    Usuario = new UsuarioLogadoDTO { Id = admin.Id, Nome = admin.Nome, Email = admin.Email, Role = "admin" }
                 });
             }
 

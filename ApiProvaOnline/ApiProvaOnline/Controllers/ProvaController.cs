@@ -31,7 +31,7 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> CadastrarProva([FromBody] ProvaRequest request)
+        public async Task<ActionResult<ProvaDTO>> CadastrarProva([FromBody] ProvaRequest request)
         {
             var prova = new Prova
             {
@@ -59,7 +59,7 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpDelete("{id}")]
-        public async Task<IActionResult> RemoverProva(int id)
+        public async Task<ActionResult<bool>> RemoverProva(int id)
         {
             if (User.IsInRole("professor"))
             {
@@ -76,13 +76,13 @@ namespace ApiProvaOnline.Controllers
 
         [HttpGet("{id}")]
         [AllowAnonymous]
-        public async Task<IActionResult> BuscarProva(int id)
+        public async Task<ActionResult<ProvaDTO>> BuscarProva(int id)
         {
             var prova = await _service.BuscarProvaAsync(id);
             if (prova == null) return NotFound();
             var dto = prova.ToDto();
             
-            if (!User.Identity.IsAuthenticated || User.IsInRole("aluno"))
+            if (User.Identity?.IsAuthenticated != true || User.IsInRole("aluno"))
             {
                 dto.Codigo = ""; // Não expor o código de acesso
             }
@@ -92,7 +92,7 @@ namespace ApiProvaOnline.Controllers
 
         [HttpGet]
         [Authorize(Roles = "admin")]
-        public async Task<IActionResult> ListarProva()
+        public async Task<ActionResult<IEnumerable<ProvaDTO>>> ListarProva()
         {
             var provas = await _service.ListarProvaAsync();
             var dtos = provas.Select(x => x.ToDto());
@@ -100,7 +100,7 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> AtualizarProva(int id, [FromBody] ProvaRequest request)
+        public async Task<ActionResult<ProvaDTO>> AtualizarProva(int id, [FromBody] ProvaRequest request)
         {
             var existente = await _service.BuscarProvaAsync(id);
             if (existente == null) return NotFound();
@@ -129,7 +129,7 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpGet("Professor/{professorId}")]
-        public async Task<IActionResult> ListarProvasProfessor(int professorId)
+        public async Task<ActionResult<IEnumerable<ProvaDTO>>> ListarProvasProfessor(int professorId)
         {
             // Professor só pode listar suas próprias provas
             if (User.IsInRole("professor"))
@@ -144,7 +144,7 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpGet("Codigo/{codigo}")]
-        public async Task<IActionResult> BuscarProvaPorCodigo(string codigo)
+        public async Task<ActionResult<ProvaDTO>> BuscarProvaPorCodigo(string codigo)
         {
             var prova = await _service.BuscarProvaPorCodigoAsync(codigo);
             if (prova == null) return NotFound(new { message = "Código de acesso inválido." });
@@ -155,7 +155,7 @@ namespace ApiProvaOnline.Controllers
         [HttpPost("Entrar")]
         [AllowAnonymous]
         [EnableRateLimiting("entrar-prova")]
-        public async Task<IActionResult> Entrar([FromBody] EntrarProvaRequest request)
+        public async Task<ActionResult<EntrarProvaResponse>> Entrar([FromBody] EntrarProvaRequest request)
         {
             var prova = await _service.BuscarProvaPorCodigoAsync(request.CodigoProva);
             if (prova == null) return NotFound(new { message = "Código de prova inválido." });
@@ -182,13 +182,13 @@ namespace ApiProvaOnline.Controllers
             // Gera token JWT de sessão para o aluno (vinculado ao alunoId e provaId)
             var token = _tokenService.GenerateTokenAluno(aluno.Id, prova.Id, aluno.Nome);
 
-            return Ok(new
+            return Ok(new EntrarProvaResponse
             {
-                alunoId = aluno.Id,
-                provaId = prova.Id,
-                titulo = prova.Titulo,
-                totalQuestoes = prova.PerguntasObjetivas.Count,
-                token // JWT de sessão do aluno
+                AlunoId = aluno.Id,
+                ProvaId = prova.Id,
+                Titulo = prova.Titulo,
+                TotalQuestoes = prova.PerguntasObjetivas.Count,
+                Token = token
             });
         }
     }

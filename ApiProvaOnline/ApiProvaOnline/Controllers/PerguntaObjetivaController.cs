@@ -1,6 +1,8 @@
 using ApiProvaOnline.Models;
 using ApiProvaOnline.Application.DTOs.Requests;
 using ApiProvaOnline.Application.DTOs;
+using ApiProvaOnline.Application.DTOs.Responses;
+using ApiProvaOnline.Application.Mappings;
 using ApiProvaOnline.Application.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
@@ -24,7 +26,7 @@ namespace ApiProvaOnline.Controllers
             _provaService = provaService;
         }
 
-        private async Task<IActionResult?> ValidarPosseDaProvaAsync(int provaId)
+        private async Task<ActionResult?> ValidarPosseDaProvaAsync(int provaId)
         {
             if (!User.IsInRole("professor")) return null;
 
@@ -57,7 +59,7 @@ namespace ApiProvaOnline.Controllers
 
         [HttpPost]
         [Authorize(Roles = "admin,professor")]
-        public async Task<IActionResult> CadastrarPerguntaObjetiva([FromBody] PerguntaObjetivaRequest request)
+        public async Task<ActionResult<PerguntaObjetivaDTO>> CadastrarPerguntaObjetiva([FromBody] PerguntaObjetivaRequest request)
         {
             var erro = await ValidarPosseDaProvaAsync(request.IdProva);
             if (erro != null) return erro;
@@ -65,29 +67,30 @@ namespace ApiProvaOnline.Controllers
             var perguntaObjetiva = ParaEntidade(request);
 
             await _service.CadastrarPerguntaObjetivaAsync(perguntaObjetiva);
-            return Created("", perguntaObjetiva);
+            return Created("", perguntaObjetiva.ToDto());
         }
 
         [HttpDelete("{id}")]
         [Authorize(Roles = "admin,professor")]
-        public async Task<IActionResult> RemoverPerguntaObjetiva(int id)
+        public async Task<ActionResult<bool>> RemoverPerguntaObjetiva(int id)
         {
             var pergunta = await _service.BuscarPerguntaObjetivaAsync(id);
             if (pergunta == null)
-                return NotFound("PerguntaObjetiva não encontrada");
+                return NotFound(new { message = "Pergunta não encontrada." });
 
             var erro = await ValidarPosseDaProvaAsync(pergunta.IdProva);
             if (erro != null) return erro;
 
             var resultado = await _service.RemoverPerguntaObjetivaAsync(id);
-            if (resultado) return Ok("PerguntaObjetiva removida com sucesso");
+            if (!resultado)
+                return NotFound(new { message = "Pergunta não encontrada." });
 
-            return NotFound("PerguntaObjetiva não encontrada");
+            return Ok(true);
         }
 
         [HttpGet("{id}")]
         [Authorize(Roles = "admin,professor")]
-        public async Task<IActionResult> BuscarPerguntaObjetiva(int id)
+        public async Task<ActionResult<PerguntaObjetivaDTO>> BuscarPerguntaObjetiva(int id)
         {
             var pergunta = await _service.BuscarPerguntaObjetivaAsync(id);
             if (pergunta == null) return NotFound();
@@ -95,20 +98,21 @@ namespace ApiProvaOnline.Controllers
             var erro = await ValidarPosseDaProvaAsync(pergunta.IdProva);
             if (erro != null) return erro;
 
-            return Ok(pergunta);
+            return Ok(pergunta.ToDto());
         }
 
         [HttpGet]
         [Authorize(Roles = "admin")]
-        public async Task<IActionResult> ListarPerguntasObjetivas()
+        public async Task<ActionResult<IEnumerable<PerguntaObjetivaDTO>>> ListarPerguntasObjetivas()
         {
             var perguntas = await _service.ListarPerguntasObjetivasAsync();
-            return Ok(perguntas);
+            return Ok(perguntas.Select(p => p.ToDto()));
         }
 
+        /// <summary>Lista as perguntas da prova sem a alternativa correta (é o que o aluno vê).</summary>
         [HttpGet("Prova/{provaId}")]
         [Authorize(Roles = "aluno,admin,professor")]
-        public async Task<IActionResult> ListarPorProva(int provaId)
+        public async Task<ActionResult<IEnumerable<ListarPerguntarProvaDTO>>> ListarPorProva(int provaId)
         {
             if (User.IsInRole("aluno"))
             {
@@ -125,26 +129,12 @@ namespace ApiProvaOnline.Controllers
             }
 
             var perguntas = await _service.ListarPorProvaAsync(provaId);
-            var dto = perguntas.Select(p => new ListarPerguntarProvaDTO
-            {
-                id = p.Id,
-                titulo = p.Titulo,
-                descricao = p.Descricao,
-                enunciado = p.Descricao,
-                OpcaoA = p.OpcaoA,
-                OpcaoB = p.OpcaoB,
-                OpcaoC = p.OpcaoC,
-                OpcaoD = p.OpcaoD,
-                pontuacao = p.Pontuacao,
-                alternativas = new List<string> { p.OpcaoA, p.OpcaoB, p.OpcaoC, p.OpcaoD }
-            });
-
-            return Ok(dto);
+            return Ok(perguntas.Select(p => p.ToDtoAluno()));
         }
 
         [HttpPut("{id}")]
         [Authorize(Roles = "admin,professor")]
-        public async Task<IActionResult> AtualizarPerguntaObjetiva(
+        public async Task<ActionResult<PerguntaObjetivaDTO>> AtualizarPerguntaObjetiva(
             int id, [FromBody] PerguntaObjetivaRequest request)
         {
             var existente = await _service.BuscarPerguntaObjetivaAsync(id);
@@ -162,7 +152,7 @@ namespace ApiProvaOnline.Controllers
             var result = await _service.AtualizarPerguntaObjetivaAsync(ParaEntidade(request, id));
             if (!result) return NotFound();
 
-            return Ok(existente);
+            return Ok(existente.ToDto());
         }
     }
 }
