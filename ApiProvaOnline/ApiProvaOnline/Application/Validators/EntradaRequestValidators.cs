@@ -101,6 +101,44 @@ namespace ApiProvaOnline.Application.Validators
         }
     }
 
+    public class CadastrarUsuarioRequestValidator : AbstractValidator<CadastrarUsuarioRequest>
+    {
+        public CadastrarUsuarioRequestValidator()
+        {
+            RuleFor(u => u.Nome)
+                .NotEmpty().WithMessage("O nome é obrigatório.")
+                .MaximumLength(150).WithMessage("O nome não pode ter mais de 150 caracteres.");
+
+            RuleFor(u => u.Email)
+                .NotEmpty().WithMessage("O e-mail é obrigatório.")
+                .EmailAddress().WithMessage("O e-mail informado não é válido.")
+                .MaximumLength(150).WithMessage("O e-mail não pode ter mais de 150 caracteres.");
+
+            RuleFor(u => u.Senha)
+                .NotEmpty().WithMessage("A senha é obrigatória.")
+                .MinimumLength(6).WithMessage("A senha deve ter pelo menos 6 caracteres.");
+        }
+    }
+
+    public class AtualizarUsuarioRequestValidator : AbstractValidator<AtualizarUsuarioRequest>
+    {
+        public AtualizarUsuarioRequestValidator()
+        {
+            RuleFor(u => u.Nome)
+                .NotEmpty().WithMessage("O nome é obrigatório.")
+                .MaximumLength(150).WithMessage("O nome não pode ter mais de 150 caracteres.");
+
+            RuleFor(u => u.Email)
+                .NotEmpty().WithMessage("O e-mail é obrigatório.")
+                .EmailAddress().WithMessage("O e-mail informado não é válido.")
+                .MaximumLength(150).WithMessage("O e-mail não pode ter mais de 150 caracteres.");
+
+            RuleFor(u => u.Senha)
+                .MinimumLength(6).WithMessage("A senha deve ter pelo menos 6 caracteres.")
+                .When(u => !string.IsNullOrEmpty(u.Senha));
+        }
+    }
+
     public class AtualizarPontuacaoRequestValidator : AbstractValidator<AtualizarPontuacaoRequest>
     {
         public AtualizarPontuacaoRequestValidator()

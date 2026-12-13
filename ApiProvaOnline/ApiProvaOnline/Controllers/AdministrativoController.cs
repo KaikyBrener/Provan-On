@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using ApiProvaOnline.Models;
+using ApiProvaOnline.Application.DTOs.Requests;
 using ApiProvaOnline.Application.Services;
 using ApiProvaOnline.Application.Mappings;
 using Microsoft.AspNetCore.Mvc;
@@ -19,8 +20,9 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> CadastrarAdministrativo([FromBody] Administrativo administrativo)
+        public async Task<IActionResult> CadastrarAdministrativo([FromBody] CadastrarUsuarioRequest request)
         {
+            var administrativo = new Administrativo { Nome = request.Nome, Email = request.Email, Senha = request.Senha };
             await _service.CadastrarAdministrativoAsync(administrativo);
             var dto = administrativo.ToDto();
             return Created("", dto);
@@ -54,12 +56,13 @@ namespace ApiProvaOnline.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> AtualizarAdministrativo(int id, [FromBody] Administrativo administrativo)
+        public async Task<IActionResult> AtualizarAdministrativo(int id, [FromBody] AtualizarUsuarioRequest request)
         {
-            administrativo.Id = id;
-            await _service.AtualizarAdministrativoAsync(administrativo);
-            var dto = administrativo.ToDto();
-            return Ok(dto);
+            var administrativo = new Administrativo { Id = id, Nome = request.Nome, Email = request.Email, Senha = request.Senha ?? string.Empty };
+            var result = await _service.AtualizarAdministrativoAsync(administrativo);
+            if (!result) return NotFound();
+            var atualizado = await _service.BuscarAdministrativoAsync(id);
+            return Ok(atualizado!.ToDto());
         }
     }
 }

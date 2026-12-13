@@ -21,8 +21,9 @@ namespace ApiProvaOnline.Controllers
 
         // POST: api/Professor
         [HttpPost]
-        public async Task<IActionResult> CadastrarProfessor([FromBody] Professor professor)
+        public async Task<IActionResult> CadastrarProfessor([FromBody] CadastrarUsuarioRequest request)
         {
+            var professor = new Professor { Nome = request.Nome, Email = request.Email, Senha = request.Senha };
             await _service.CadastrarProfessorAsync(professor);
             var dto = professor.ToDto();
             return Created("", dto);
@@ -58,14 +59,13 @@ namespace ApiProvaOnline.Controllers
 
         // PUT: api/Professor/5
         [HttpPut("{id}")]
-        public async Task<IActionResult> AtualizarProfessor(int id, [FromBody] Professor professor)
+        public async Task<IActionResult> AtualizarProfessor(int id, [FromBody] AtualizarUsuarioRequest request)
         {
-            // Garante que o Id no corpo é igual ao da rota
-            professor.Id = id; 
+            var professor = new Professor { Id = id, Nome = request.Nome, Email = request.Email, Senha = request.Senha ?? string.Empty };
             var result = await _service.AtualizarProfessorAsync(professor);
             if (!result) return NotFound();
-            var dto = professor.ToDto();
-            return Ok(dto);
+            var atualizado = await _service.BuscarProfessorAsync(id);
+            return Ok(atualizado!.ToDto());
         }
     }
 }
