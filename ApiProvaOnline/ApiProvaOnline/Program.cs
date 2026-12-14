@@ -3,7 +3,6 @@ using ApiProvaOnline.Application.Services;
 using ApiProvaOnline.Infrastructure.Data;
 using ApiProvaOnline.Infrastructure.Repositories;
 using FluentValidation;
-using FluentValidation.AspNetCore;
 using Microsoft.EntityFrameworkCore;
 using ApiProvaOnline.Infrastructure.Middleware;
 using Serilog;
@@ -163,13 +162,13 @@ builder.Services.AddRateLimiter(options =>
             }));
 });
 
-// 6. Registrar FluentValidation
-builder.Services.AddFluentValidationAutoValidation();
+// 6. Validadores do FluentValidation, executados pelo ValidacaoFilter antes de cada action
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
 
 builder.Services.AddControllers(options =>
     {
+        options.Filters.Add<ApiProvaOnline.Infrastructure.Validation.ValidacaoFilter>();
         // A API só fala JSON; assim o OpenAPI não lista text/plain e text/json.
         options.Filters.Add(new Microsoft.AspNetCore.Mvc.ProducesAttribute("application/json"));
     })
