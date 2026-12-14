@@ -64,6 +64,17 @@ jobs:
             exit 1
           }
 
+      # Mudança no modelo do EF sem migration correspondente quebra a CI.
+      # Não conecta em banco: as variáveis abaixo só deixam o host montar.
+      - name: Migrations em dia com o modelo
+        working-directory: ApiProvaOnline/ApiProvaOnline
+        env:
+          ConnectionStrings__DefaultConnection: Host=localhost;Database=ci
+          Jwt__Key: ci-sem-uso-0123456789abcdef0123456789
+        run: |
+          dotnet tool restore
+          dotnet ef migrations has-pending-model-changes --configuration Release --no-build
+
   web:
     name: Web
     runs-on: ubuntu-latest
