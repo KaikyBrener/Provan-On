@@ -82,6 +82,15 @@ cd frontend-next; npm run typecheck; npm run lint; npm run build
 
 A CI (`.github/workflows/ci.yml`) roda o mesmo em todo PR para a `main`.
 
+Os testes de integração (`ApiProvaOnline.IntegrationTests`) sobem a API inteira contra um PostgreSQL e conferem a autorização de todos os endpoints. Sem banco, aparecem como ignorados. Para rodá-los, aponte a variável `PROVAON_TESTES_POSTGRES` para um servidor PostgreSQL, sem o nome do banco, com um usuário que possa criar bancos. Cada execução cria um banco `provaon_testes_...` e o apaga no fim. Com o `docker-compose.yml`, o usuário `provaon` já pode criar bancos:
+
+```powershell
+$env:PROVAON_TESTES_POSTGRES = "Host=localhost;Username=provaon;Password=<senha do .env>"
+dotnet test ApiProvaOnline\ApiProvaOnline.sln
+```
+
+Nunca aponte essa variável para o banco de produção.
+
 ### Contrato entre a API e o frontend
 
 O frontend usa tipos gerados do OpenAPI da API. Depois de mudar uma rota, um DTO ou o tipo de retorno de um controller, rode na raiz:
