@@ -91,6 +91,24 @@ dotnet test ApiProvaOnline\ApiProvaOnline.sln
 
 Nunca aponte essa variável para o banco de produção.
 
+#### E2E (Playwright)
+
+`frontend-next/e2e/` tem o fluxo completo no navegador: o admin cadastra o professor, o professor cria a prova, o aluno responde e a nota aparece depois do fim. A prova encerra cerca de 2 minutos depois de criada, então o teste leva uns 3 minutos. O Playwright sobe a API em `http://localhost:5080` e o build de produção do frontend em `http://localhost:3080`, sem conflitar com o `dev.ps1`.
+
+Use um banco só para o E2E, porque o teste grava professor, prova e aluno a cada execução. Na primeira vez, instale o Chromium do Playwright:
+
+```powershell
+cd frontend-next
+npx playwright install chromium
+$env:ConnectionStrings__DefaultConnection = "Host=localhost;Database=provaon_e2e;Username=provaon;Password=<senha do .env>"
+$env:Jwt__Key = "uma-chave-local-com-pelo-menos-32-caracteres"
+$env:Seed__AdminEmail = "admin@e2e.local"
+$env:Seed__AdminPassword = "senha-e2e-123"
+npm run e2e
+```
+
+Na CI, o job "E2E" roda depois de "API" e "Web", com um PostgreSQL descartável.
+
 ### Contrato entre a API e o frontend
 
 O frontend usa tipos gerados do OpenAPI da API. Depois de mudar uma rota, um DTO ou o tipo de retorno de um controller, rode na raiz:
