@@ -104,16 +104,16 @@ test("professor cria a prova, aluno responde e a nota aparece depois do fim", as
 
   // 4. Antes do fim: nota bloqueada.
   await expect(aluno.getByText(/A nota fica disponível depois que a prova encerrar/)).toBeVisible();
-  await expect(aluno.getByText("Sua Nota")).toHaveCount(0);
+  await expect(aluno.getByText("Sua Nota", { exact: true })).toHaveCount(0);
 
   // 5. Depois do fim: nota liberada (objetiva certa = 1.0; discursiva pendente).
   const espera = fim.getTime() - Date.now() + 3_000;
   if (espera > 0) await aluno.waitForTimeout(espera);
   await aluno.getByRole("button", { name: "Ver nota novamente" }).click();
 
-  await expect(aluno.getByText("Sua Nota")).toBeVisible();
+  await expect(aluno.getByText("Sua Nota", { exact: true })).toBeVisible();
   await expect(aluno.getByText("1.0", { exact: true })).toBeVisible();
-  await expect(aluno.getByText("Acertos")).toBeVisible();
+  await expect(aluno.getByText("Acertos", { exact: true })).toBeVisible();
 
   // 6. Painel do professor mostra a prova encerrada com o aluno avaliado.
   await prof.goto("/professor/provas");
