@@ -40,5 +40,7 @@ paths:
 ## Testes
 
 - xUnit + Moq em `ApiProvaOnline.Tests`, testando services com repositories mockados.
+- `ApiProvaOnline.IntegrationTests`: API inteira (WebApplicationFactory) contra PostgreSQL real, num banco criado por execução. Precisa de `PROVAON_TESTES_POSTGRES`; sem ela, os testes saem como ignorados. Na CI, sair como ignorado é falha.
+- Endpoint novo entra em `IntegrationTests/Infra/Endpoints.cs` com os papéis e as checagens de dono/aluno; o teste `Todo_endpoint_da_API_esta_na_matriz` falha se ficar de fora.
 - Regra de negócio nova ou corrigida vem com teste.
 - `dotnet test ApiProvaOnline/ApiProvaOnline.sln` precisa passar antes do PR.
