@@ -82,6 +82,15 @@ cd frontend-next; npm run typecheck; npm run lint; npm run build
 
 A CI (`.github/workflows/ci.yml`) roda o mesmo em todo PR para a `main`.
 
+Os testes de integração (`ApiProvaOnline.IntegrationTests`) sobem a API inteira contra um PostgreSQL e conferem a autorização de todos os endpoints. Sem banco, aparecem como ignorados. Para rodá-los, aponte a variável `PROVAON_TESTES_POSTGRES` para um servidor PostgreSQL, sem o nome do banco, com um usuário que possa criar bancos. Cada execução cria um banco `provaon_testes_...` e o apaga no fim. Com o `docker-compose.yml`, o usuário `provaon` já pode criar bancos:
+
+```powershell
+$env:PROVAON_TESTES_POSTGRES = "Host=localhost;Username=provaon;Password=<senha do .env>"
+dotnet test ApiProvaOnline\ApiProvaOnline.sln
+```
+
+Nunca aponte essa variável para o banco de produção.
+
 #### E2E (Playwright)
 
 `frontend-next/e2e/` tem o fluxo completo no navegador: o admin cadastra o professor, o professor cria a prova, o aluno responde e a nota aparece depois do fim. A prova encerra cerca de 2 minutos depois de criada, então o teste leva uns 3 minutos. O Playwright sobe a API em `http://localhost:5080` e o build de produção do frontend em `http://localhost:3080`, sem conflitar com o `dev.ps1`.

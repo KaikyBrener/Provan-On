@@ -48,7 +48,7 @@ Antes de abrir PR, os quatro precisam passar: `dotnet test`, `npm run typecheck`
 - **Dados sensíveis:** a API nunca devolve entidade, senha, gabarito ou nota antes do fim da prova; devolve DTO.
 - **Contrato:** o OpenAPI gerado (`ApiProvaOnline/openapi.json` → `frontend-next/src/lib/api/schema.d.ts`) é a fonte da verdade entre API e frontend. Os dois arquivos são gerados; não editar à mão.
 - **Datas:** instantes em UTC (`timestamptz`, JSON com `Z`); data sem hora como `date` (ex.: `DataNascimento`). O navegador converte para o fuso do usuário.
-- **Banco:** schema só muda por migration do EF. Nunca rodar `dotnet ef database update` fora do banco local.
+- **Banco:** schema só muda por migration do EF. Nunca rodar `dotnet ef database update` fora do banco local (o Claude não roda esse comando: está bloqueado em `.claude/settings.json`).
 - **Segredos:** connection string, `Jwt:Key` e senhas ficam em user-secrets ou variáveis de ambiente, nunca no repositório.
 
 ## Agentes
@@ -56,3 +56,4 @@ Antes de abrir PR, os quatro precisam passar: `dotnet test`, `npm run typecheck`
 | Agente | Quando usar |
 | --- | --- |
 | `revisor-autorizacao` | Antes de abrir PR que altere arquivos em `Controllers/`, `Services/`, `Application/DTOs/` ou `Repositories/` da API. Só aponta problemas; a correção é feita na sessão principal. |
+| `revisor-migrations` | Antes de abrir PR que crie ou altere migration, `DbContext`, configuração do EF ou entidade. Lê o SQL gerado sem conectar em banco. Só aponta problemas. |

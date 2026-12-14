@@ -19,11 +19,27 @@ jobs:
   api:
     name: API
     runs-on: ubuntu-latest
+    # PostgreSQL dos testes de integração (ApiProvaOnline.IntegrationTests).
+    # Cada execução cria e apaga o próprio banco dentro dele.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
       DOTNET_NOLOGO: "1"
       # Saída em inglês para o grep do alerta de vulnerabilidade.
       DOTNET_CLI_UI_LANGUAGE: en
+      PROVAON_TESTES_POSTGRES: Host=localhost;Port=5432;Username=postgres;Password=postgres
     defaults:
       run:
         working-directory: ApiProvaOnline
@@ -41,8 +57,16 @@ jobs:
       - name: Build
         run: dotnet build ApiProvaOnline.sln --no-restore -c Release -warnaserror
 
+      # Unitários e de integração. Na CI o banco existe, então nenhum teste pode
+      # sair como ignorado: um "Skipped" aqui é configuração quebrada.
       - name: Testes
-        run: dotnet test ApiProvaOnline.sln --no-build -c Release
+        run: |
+          set -o pipefail
+          dotnet test ApiProvaOnline.sln --no-build -c Release | tee testes.txt
+          if grep -qE "Skipped:\s+[1-9]" testes.txt; then
+            echo "::error::Há testes ignorados na CI. Confira PROVAON_TESTES_POSTGRES e o serviço postgres."
+            exit 1
+          fi
 
       - name: Pacotes vulneráveis
         run: |
@@ -63,6 +87,17 @@ jobs:
             Write-Output "::error::ApiProvaOnline/openapi.json está desatualizado. Rode ./scripts/gerar-openapi.ps1 e versione o resultado."
             exit 1
           }
+
+      # Mudança no modelo do EF sem migration correspondente quebra a CI.
+      # Não conecta em banco: as variáveis abaixo só deixam o host montar.
+      - name: Migrations em dia com o modelo
+        working-directory: ApiProvaOnline/ApiProvaOnline
+        env:
+          ConnectionStrings__DefaultConnection: Host=localhost;Database=ci
+          Jwt__Key: ci-sem-uso-0123456789abcdef0123456789
+        run: |
+          dotnet tool restore
+          dotnet ef migrations has-pending-model-changes --configuration Release --no-build
 
   web:
     name: Web
