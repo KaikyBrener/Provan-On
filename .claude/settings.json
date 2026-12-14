@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Bash(dotnet ef database update:*)",
+      "Bash(dotnet ef database drop:*)",
+      "Bash(dotnet dotnet-ef database update:*)",
+      "Bash(dotnet dotnet-ef database drop:*)",
+      "Bash(dotnet tool run dotnet-ef database update:*)",
+      "Bash(dotnet tool run dotnet-ef database drop:*)",
+      "PowerShell(dotnet ef database update:*)",
+      "PowerShell(dotnet ef database drop:*)",
+      "PowerShell(dotnet dotnet-ef database update:*)",
+      "PowerShell(dotnet dotnet-ef database drop:*)",
+      "PowerShell(dotnet tool run dotnet-ef database update:*)",
+      "PowerShell(dotnet tool run dotnet-ef database drop:*)"
+    ]
+  }
+}
