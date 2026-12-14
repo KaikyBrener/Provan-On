@@ -36,6 +36,8 @@ paths:
 - Schema só muda por migration do EF (`dotnet ef migrations add <Nome>`). Ler o SQL gerado (`dotnet ef migrations script --idempotent`) antes do PR.
 - Nunca `dotnet ef database update` fora do banco local. Em Development a API aplica as migrations sozinha.
 - Cuidado com: `NOT NULL` sem padrão em tabela com dados, índice único sobre dados que podem estar duplicados, renomeação que o EF transforma em apagar e criar, `Down()` que não desfaz o `Up()`.
+- O `dotnet-ef` está no manifesto (`dotnet tool restore`). A CI roda `dotnet ef migrations has-pending-model-changes`: mudou entidade ou configuração do EF, a migration vem no mesmo PR.
+- Revisão: agente `revisor-migrations` antes de abrir PR com migration nova.
 
 ## Testes
 
