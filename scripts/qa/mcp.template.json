@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "type": "stdio",
+      "command": "__NODE__",
+      "args": [
+        "__LANCADOR__",
+        "__CAPTURAS__",
+        "--headless",
+        "--isolated",
+        "--ignore-roots",
+        "--console-level", "warning",
+        "--output-dir", "__CAPTURAS__",
+        "--allowed-origins", "http://127.0.0.1:3190;http://127.0.0.1:5190",
+        "--block-service-workers",
+        "--no-webmcp",
+        "--viewport-size", "1280x800",
+        "--secrets", "__SEGREDOS__"
+      ]
+    }
+  }
+}
