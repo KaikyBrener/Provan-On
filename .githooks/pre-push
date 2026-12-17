@@ -1,0 +1,87 @@
+#!/bin/sh
+# Hook pre-push do Prova-On: roda o QA de interface rápido (scripts/qa/qa.sh rapido) em cada
+# referência do push que traz mudança em frontend-next/ ou ApiProvaOnline/.
+# Qualquer falha bloqueia o push inteiro. Para pular: git push --no-verify
+#
+# Ativar: git config core.hooksPath .githooks
+#
+# O Git chama com $1 = nome do remoto e $2 = URL, e manda no stdin uma linha por referência:
+#   <ref local> <sha local> <ref remota> <sha remota>
+
+remoto="$1"
+raiz="$(git rev-parse --show-toplevel)" || exit 1
+zeros="0000000000000000000000000000000000000000"
+tmp="$(mktemp -d)" || exit 1
+trap 'rm -rf "$tmp"' EXIT
+
+eh_zero() { [ -z "$(printf '%s' "$1" | tr -d '0')" ]; }
+
+# Lê tudo primeiro: o QA demora, e o stdin é do Git.
+cat > "$tmp/refs"
+
+n=0
+falhou=0
+resumo=""
+while read -r ref_local sha_local ref_remota sha_remota; do
+  [ -n "$ref_local" ] || continue
+  n=$((n + 1))
+  branch="${ref_local#refs/heads/}"
+
+  if eh_zero "$sha_local"; then
+    echo "[pre-push] $ref_remota: exclusão, QA não se aplica."
+    continue
+  fi
+
+  # Commits novos em relação ao remoto.
+  if eh_zero "$sha_remota"; then
+    git rev-list "$sha_local" --not --remotes="$remoto" > "$tmp/commits-$n"
+  elif git cat-file -e "${sha_remota}^{commit}" 2>/dev/null; then
+    git rev-list "${sha_remota}..${sha_local}" > "$tmp/commits-$n"
+  else
+    git rev-list "$sha_local" --not --remotes="$remoto" > "$tmp/commits-$n"
+  fi
+
+  if [ ! -s "$tmp/commits-$n" ]; then
+    echo "[pre-push] $branch: nenhum commit novo em relação a $remoto, QA pulado."
+    continue
+  fi
+
+  # União dos arquivos alterados em cada commit novo (inclusive merges e o commit raiz).
+  : > "$tmp/arquivos-$n"
+  while read -r c; do
+    git diff-tree --no-commit-id --name-only -r -m --root "$c" >> "$tmp/arquivos-$n"
+  done < "$tmp/commits-$n"
+  sort -u "$tmp/arquivos-$n" -o "$tmp/arquivos-$n"
+  grep -E '^(frontend-next|ApiProvaOnline)/' "$tmp/arquivos-$n" > "$tmp/relevantes-$n" || true
+
+  curto="$(git rev-parse --short "$sha_local")"
+  if [ ! -s "$tmp/relevantes-$n" ]; then
+    echo "[pre-push] $branch ($curto): nenhuma mudança em frontend-next/ ou ApiProvaOnline/, QA pulado."
+    continue
+  fi
+
+  echo "[pre-push] $branch ($curto): QA rápido. Arquivos relevantes:"
+  sed 's/^/[pre-push]   /' "$tmp/relevantes-$n"
+  inicio=$(date +%s)
+  bash "$raiz/scripts/qa/qa.sh" rapido --branch "$branch" --commit "$sha_local" --arquivos "$tmp/arquivos-$n" < /dev/null
+  codigo=$?
+  dur=$(( $(date +%s) - inicio ))
+  if [ "$codigo" -eq 0 ]; then
+    linha="$branch ($curto): aprovado em $((dur / 60))min$((dur % 60))s"
+  else
+    linha="$branch ($curto): REPROVADO (código $codigo) em $((dur / 60))min$((dur % 60))s"
+    falhou=1
+  fi
+  echo "[pre-push] $linha"
+  resumo="$resumo
+[pre-push]   $linha"
+done < "$tmp/refs"
+
+if [ -n "$resumo" ]; then
+  echo "[pre-push] Resumo:$resumo"
+fi
+if [ "$falhou" -ne 0 ]; then
+  echo "[pre-push] Push bloqueado pelo QA. Relatórios em qa-reports/. Para pular: git push --no-verify" >&2
+  exit 1
+fi
+exit 0

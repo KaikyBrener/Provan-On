@@ -1,0 +1,4 @@
+# Scripts que rodam no Git Bash: final de linha LF sempre, também no Windows.
+.githooks/* text eol=lf
+scripts/qa/*.sh text eol=lf
+scripts/qa/lib/*.cjs text eol=lf
