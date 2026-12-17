@@ -57,3 +57,4 @@ Antes de abrir PR, os quatro precisam passar: `dotnet test`, `npm run typecheck`
 | --- | --- |
 | `revisor-autorizacao` | Antes de abrir PR que altere arquivos em `Controllers/`, `Services/`, `Application/DTOs/` ou `Repositories/` da API. Só aponta problemas; a correção é feita na sessão principal. |
 | `revisor-migrations` | Antes de abrir PR que crie ou altere migration, `DbContext`, configuração do EF ou entidade. Lê o SQL gerado sem conectar em banco. Só aponta problemas. |
+| `qa-frontend` | QA exploratório de interface num navegador. Roda pelo `scripts/qa/qa.sh rapido\|completo` (e pelo hook `pre-push`, se ativado), ou quando pedirem QA de interface. Só reporta; detalhes em "QA de interface" no `README.md`. |

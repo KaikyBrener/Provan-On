@@ -109,6 +109,66 @@ npm run e2e
 
 Na CI, o job "E2E" roda depois de "API" e "Web", com um PostgreSQL descartável.
 
+### QA de interface
+
+O agente `qa-frontend` (`.claude/agents/qa-frontend.md`) faz QA exploratório num navegador, como um usuário de verdade: percorre os fluxos do admin ao aluno e procura bugs de funcionamento, lógica, console, rede, UI e UX. Ele **só reporta**: não corrige código, não roda comandos e só escreve na pasta da execução. Ele não substitui o E2E, que é determinístico. Roda na sua máquina, com o Claude Code já logado, sem GitHub Actions nem token.
+
+**Pré-requisitos no Git Bash:**
+
+- `claude` logado (rode `claude` uma vez e use `/login` se pedir);
+- `node`, `npx`, `dotnet`, `curl`, `timeout` e `docker`;
+- Google Chrome instalado, que o Playwright MCP 0.0.87 usa por padrão. Sem ele, instale com `npx -y playwright@1.66.0-alpha-2026-12-10 install chrome`;
+- o container do banco rodando (`docker compose up -d`) e o `.env` com `DB_PASSWORD`;
+- portas 5190 e 3190 livres.
+
+**Como rodar:**
+
+```bash
+scripts/qa/qa.sh rapido
+```
+
+```bash
+scripts/qa/qa.sh completo
+```
+
+- **Rápido** (até 30 min): o caminho feliz dos fluxos em 1280×800 e todas as checagens nas telas ligadas aos arquivos alterados, nas duas resoluções.
+- **Completo** (até 90 min): o roteiro inteiro, com as entradas erradas e os valores-limite.
+
+Cada execução:
+
+1. Cria uma worktree destacada no commit testado (`.qa-worktrees/`).
+2. Recria o banco `provaon_qa` no container, e só ele.
+3. Sobe a API em `127.0.0.1:5190` e o build de produção do frontend em `127.0.0.1:3190`, com um admin sintético e uma `Jwt:Key` aleatória.
+4. Prova o isolamento antes de chamar o Claude: as conexões da API estão só em `provaon_qa`, o build aponta só para 5190, e o login do admin desta execução funciona.
+5. Roda o Claude com as ferramentas restritas e valida o resultado.
+6. Limpa os processos e a worktree.
+
+**Hook de pre-push** (bloqueia o push se o QA rápido achar bug crítico ou falhar):
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Ele testa só as referências com commits novos que mexem em `frontend-next/` ou `ApiProvaOnline/`. Para pular uma vez:
+
+```bash
+git push --no-verify
+```
+
+Para desativar:
+
+```bash
+git config --unset core.hooksPath
+```
+
+**Relatórios:** `qa-reports/<data>-<runId>/`, fora do Git. Cada pasta tem:
+
+- `relatorio.md`, com a cobertura, os bugs e o console e a rede;
+- `resultado.json`;
+- `capturas/`;
+- `claude.jsonl`, o log da sessão com senhas e tokens trocados por `[REDACTED]`;
+- `servidores/`, com os logs da API e do frontend.
+
 ### Contrato entre a API e o frontend
 
 O frontend usa tipos gerados do OpenAPI da API. Depois de mudar uma rota, um DTO ou o tipo de retorno de um controller, rode na raiz:
