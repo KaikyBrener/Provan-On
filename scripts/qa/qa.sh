@@ -448,6 +448,7 @@ printf '%s\n' "$RESUMO_CLAUDE" | node -e '
       console.log(`[qa]   ferramentas no init (${r.ferramentasNoInit.length}): ${r.ferramentasNoInit.join(", ")}`);
       console.log(`[qa]   resultado: ${r.resultado}; turnos: ${r.turnos}; chamadas negadas: ${r.negacoes}${r.ferramentasNegadas && r.ferramentasNegadas.length ? " (" + r.ferramentasNegadas.join(", ") + ")" : ""}`);
       if (r.motivo) console.log(`[qa]   motivo: ${r.motivo}`);
+      if (r.tentativasForaDaLista && r.tentativasForaDaLista.length) console.log(`[qa]   aviso: tentou ferramentas que não existem na sessão (recusadas pelo Claude Code): ${r.tentativasForaDaLista.join(", ")}`);
     } catch { console.log("[qa]   sem resumo do Claude"); } });'
 if [ "$CODIGO_CLAUDE" -ne 0 ]; then
   erro "o Claude não terminou bem (código $CODIGO_CLAUDE)."

@@ -107,9 +107,11 @@ function tratarLinha(linha) {
           return;
         }
       }
+      // Chamada a ferramenta fora da lista: ela não existe na sessão (o init já provou), e o
+      // Claude Code responde "No such tool available" sem executar nada. Fica registrada como
+      // aviso no resumo; derrubar a execução por isso só gerava falso bloqueio.
       if (bloco.type === "tool_use" && !permitidas.has(bloco.name)) {
-        matar(`chamada a ferramenta fora da lista: ${bloco.name}`, 3);
-        return;
+        resumo.tentativasForaDaLista = [...new Set([...(resumo.tentativasForaDaLista ?? []), bloco.name])];
       }
     }
   }
