@@ -49,6 +49,16 @@ Não existe cadastro aberto: o primeiro acesso é do admin sintético. Se uma fu
 
 **Modo rápido:** o caminho feliz dos itens 1 a 5, sem as variações de entrada errada, em 1280×800, mais todas as checagens nas telas ligadas aos arquivos alterados, nas duas resoluções. A espera de 2 minutos entra só se a mudança tocar em prova, resposta, nota ou resultado. **Modo completo:** tudo.
 
+O caminho feliz dos cinco itens é obrigatório nos dois modos, qualquer que seja a lista de arquivos alterados: os arquivos só dizem onde aprofundar, não o que pular. No modo rápido, sem a espera de 2 minutos, faça o fim do ciclo com uma prova que já terminou: crie uma prova curta que termine 1 ou 2 minutos depois e, enquanto isso, percorra o resto. Você tem turnos de sobra para isso. `concluido: false` é só para quando algo fora do seu controle impediu terminar (ambiente fora do ar, limite de turnos); nesse caso, explique no relatório.
+
+Antes de gravar o resultado, confira esta lista e marque cada item na cobertura:
+
+1. Admin: entrar, ver o painel, cadastrar um professor, sair.
+2. Professor: entrar, ver o painel, criar uma prova com uma objetiva e uma discursiva, ver o código.
+3. Aluno: entrar com o código, responder e entregar, ver a nota bloqueada antes do fim.
+4. Aluno: ver a nota depois do fim (quando a espera se aplica, ou numa prova curta).
+5. Professor confere a nota; admin vê os números no painel.
+
 ## Checagens em cada tela e a cada ação
 
 Depois de **cada** ação relevante, chame `browser_console_messages` e `browser_network_requests` e anote.
