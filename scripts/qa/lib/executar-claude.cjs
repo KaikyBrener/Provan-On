@@ -146,7 +146,8 @@ filho.on("close", (codigo) => {
 
   let saida = 0;
   if (resumo.codigoForcado) saida = resumo.codigoForcado;
-  else if (codigo !== 0) { saida = codigo || 1; resumo.motivo = `o Claude saiu com código ${codigo}`; }
+  // No Windows, processo encerrado à força sai com 4294967295 (-1); fora de 1..255 vira 1.
+  else if (codigo !== 0) { saida = codigo > 0 && codigo < 256 ? codigo : 1; resumo.motivo = `o Claude saiu com código ${codigo}`; }
   else if (resumo.init !== "ok") { saida = 3; resumo.motivo = "sem mensagem system/init"; }
   else if (resumo.marcador !== "ok") { saida = 3; resumo.motivo = "sem o marcador do agente qa-frontend"; }
 
