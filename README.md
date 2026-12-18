@@ -80,3 +80,28 @@ Use essa senha na string de conexão do passo 2 e rode `.\dev.ps1 -SemBanco`.
 dotnet test ApiProvaOnline\ApiProvaOnline.sln
 cd frontend-next; npx tsc --noEmit; npm run lint
 ```
+
+## Funcionalidades
+
+| Perfil | O que faz |
+| --- | --- |
+| Administrador | Entra com e-mail e senha; cadastra, edita e lista professores e alunos; painel administrativo |
+| Professor | Cria provas com início, fim e perguntas (objetivas e discursivas), lista as próprias provas e vê um painel com a média das notas |
+| Aluno | Entra com nome, data de nascimento e o código da prova (sem conta), responde e consulta a nota depois do horário de fim |
+
+A API usa JWT com papéis (`admin`, `professor`), senhas com BCrypt, validação com FluentValidation e limite de 60 tentativas de entrada na prova por minuto por IP.
+
+## Estado atual
+
+Em desenvolvimento. A `main` recebeu em 09/12/2026 a versão da branch `dev` com as correções da auditoria ([relatório](docs/RELATORIO_AUDITORIA_PROVAN_ON.md) e [roteiro](docs/CONTINUACAO.md)) e a nova página inicial. Segundo o roteiro, o fluxo professor cria a prova → aluno responde → nota aparece foi testado de ponta a ponta com MySQL 8.4, e os 15 testes da API passam.
+
+Está aberto o pull request #4, que migra a API para .NET 10, EF Core 10 e PostgreSQL. Ele também altera este README nas seções de pré-requisitos e configuração.
+
+## Pendências
+
+1. **Revisar e integrar o PR #4 (.NET 10 + PostgreSQL).** A `main` ainda usa .NET 8, que deixou de receber correções de segurança em 10/11/2026. Os dados de produção em MySQL precisam ser migrados à parte (roteiro em `docs/MIGRACAO_POSTGRES.md`, dentro do PR).
+2. **Trocar a senha do banco MySQL antigo**, se ele ainda existir: versões de agosto de 2025 do `DbConnection.cs` tinham a string de conexão com senha no código, e elas continuam no histórico do Git. O código atual lê a conexão de configuração.
+3. O frontend não tem testes automatizados; a verificação é por `tsc` e `eslint`.
+4. Limpar a raiz e a pasta da API de arquivos de trabalho (`Design Ux e IU.png`, `Pesquisa BD Respostas Perguntas.txt`, `ApiProvaOnline/SQL TEXT BANCO`), movendo o que for documentação para `docs/`.
+5. Encerrar as branches antigas (`DEV`, `fix/connection-string-env`, `fix/auditoria`) e atualizar a `dev` a partir da `main`, que já recebeu o conteúdo dela e tem alterações a mais (página inicial e Dockerfile).
+6. Não há CI: um workflow com `dotnet test` e o build do frontend evitaria regressões.
