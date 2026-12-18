@@ -19,15 +19,17 @@
 set -uo pipefail
 
 # Git Bash: sem conversão automática de caminhos nos argumentos para programas do Windows
-# (docker exec, taskkill, node, claude). Os caminhos que precisam ir no formato do Windows
+# (taskkill, node, psql, claude). Os caminhos que precisam ir no formato do Windows
 # passam por cygpath (função nativo).
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 
 # --- Constantes (não configuráveis) -------------------------------------------
 readonly BANCO="provaon_qa"
-readonly CONTAINER="provaon-postgres"
-readonly DB_HOST="localhost"
-readonly DB_PORTA="5432"
+# PostgreSQL portátil do QA (scripts/qa/preparar-postgres.sh): cluster próprio em
+# .qa-postgres/dados, só em 127.0.0.1:5433, iniciado e parado por este script.
+readonly DB_HOST="127.0.0.1"
+readonly DB_PORTA="5433"
+readonly DB_USUARIO="provaon_qa_admin"
 readonly API_PORTA="5190"
 readonly WEB_PORTA="3190"
 readonly API_URL="http://127.0.0.1:${API_PORTA}"
@@ -98,7 +100,6 @@ done
 exigir() { command -v "$1" >/dev/null 2>&1 || falhar "não achei '$1' no PATH do Git Bash. $2"; }
 exigir node "Instale o Node.js 20+ (https://nodejs.org)."
 exigir npx "Vem com o Node.js; reinstale o Node.js."
-exigir docker "Instale o Docker Desktop e suba o banco com: docker compose up -d"
 exigir dotnet "Instale o SDK do .NET 10 (https://dotnet.microsoft.com/download)."
 exigir curl "Vem com o Git for Windows; reinstale o Git."
 exigir timeout "Vem com o Git for Windows (coreutils); reinstale o Git."
@@ -113,9 +114,12 @@ for p in "/c/Program Files/Google/Chrome/Application/chrome.exe" \
 done
 [ -n "$CHROME" ] || falhar "o Playwright MCP 0.0.87 usa o Google Chrome (canal chrome) e ele não está instalado. Instale o Chrome ou rode: npx -y playwright@1.66.0-alpha-2026-12-10 install chrome"
 
-[ -f "$RAIZ/.env" ] || falhar "falta o .env na raiz (copie o .env.example e defina DB_PASSWORD)."
-DB_SENHA="$(sed -n 's/^DB_PASSWORD=//p' "$RAIZ/.env" | tail -1 | tr -d '\r')"
-[ -n "$DB_SENHA" ] || falhar "DB_PASSWORD vazio no .env."
+PG_BASE="$RAIZ/.qa-postgres"
+PG_BIN="$PG_BASE/pgsql/bin"
+PG_DADOS="$PG_BASE/dados"
+[ -x "$PG_BIN/postgres.exe" ] && [ -f "$PG_DADOS/PG_VERSION" ] && [ -s "$PG_BASE/senha" ] \
+  || falhar "falta o PostgreSQL portátil do QA. Prepare uma vez com: scripts/qa/preparar-postgres.sh"
+DB_SENHA="$(cat "$PG_BASE/senha")"
 
 # --- 2. O que testar ----------------------------------------------------------
 [ -n "$COMMIT" ] || COMMIT="$(git rev-parse HEAD)"
@@ -142,9 +146,9 @@ info "pasta $PASTA_REL"
 
 # Estado do repositório antes (prova final de que nada foi escrito fora da pasta da execução).
 node "$QA_LIB/estado-repo.cjs" "$(nativo "$RAIZ")" "$(nativo "$TMP_EXEC/estado-antes.txt")" \
-  "$(nativo "$PASTA")" "$(nativo "$RAIZ/.qa-worktrees")" || falhar "não consegui registrar o estado do repositório"
+  "$(nativo "$PASTA")" "$(nativo "$RAIZ/.qa-worktrees")" "$(nativo "$RAIZ/.qa-postgres")" || falhar "não consegui registrar o estado do repositório"
 
-API_PID=""; WEB_PID=""
+API_PID=""; WEB_PID=""; PG_PID=""
 
 parar() {
   local pid="$1" nome="$2"
@@ -163,6 +167,10 @@ finalizar() {
   trap - EXIT INT TERM
   parar "$API_PID" "API"
   parar "$WEB_PID" "frontend"
+  if [ -n "$PG_PID" ] && kill -0 "$PG_PID" 2>/dev/null; then
+    "$PG_BIN/pg_ctl.exe" stop -D "$(nativo "$PG_DADOS")" -m fast -w >/dev/null 2>&1 || parar "$PG_PID" "PostgreSQL"
+    info "PostgreSQL do QA parado"
+  fi
   if [ -d "$WORKTREE" ]; then
     git worktree remove --force "$WORKTREE" >/dev/null 2>&1 || rm -rf "$WORKTREE"
     git worktree prune >/dev/null 2>&1 || true
@@ -173,7 +181,7 @@ finalizar() {
   # Garantia final: nada novo ou alterado fora da pasta da execução.
   if [ -f "$TMP_EXEC/estado-antes.txt" ]; then
     node "$QA_LIB/estado-repo.cjs" "$(nativo "$RAIZ")" "$(nativo "$TMP_EXEC/estado-depois.txt")" \
-      "$(nativo "$PASTA")" "$(nativo "$RAIZ/.qa-worktrees")"
+      "$(nativo "$PASTA")" "$(nativo "$RAIZ/.qa-worktrees")" "$(nativo "$RAIZ/.qa-postgres")"
     if ! diff -q "$TMP_EXEC/estado-antes.txt" "$TMP_EXEC/estado-depois.txt" >/dev/null; then
       erro "arquivos criados ou alterados fora da pasta da execução:"
       diff "$TMP_EXEC/estado-antes.txt" "$TMP_EXEC/estado-depois.txt" | grep '^[<>]' | head -20 >&2
@@ -198,19 +206,32 @@ done
 ok "portas $API_PORTA e $WEB_PORTA livres"
 
 # --- 4. Banco: container, host, porta e nome ----------------------------------
-[ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER" 2>/dev/null)" = "true" ] \
-  || falhar "o container $CONTAINER não está rodando. Suba com: docker compose up -d"
-docker port "$CONTAINER" 5432/tcp 2>/dev/null | grep -Eq "(0\.0\.0\.0|127\.0\.0\.1|\[::\]):${DB_PORTA}$" \
-  || falhar "o container $CONTAINER não publica a porta $DB_PORTA em $DB_HOST."
-psql_qa() { docker exec "$CONTAINER" psql -U provaon -d postgres -v ON_ERROR_STOP=1 -tA "$@"; }
+# A porta precisa estar livre: o PostgreSQL que responder nela tem que ser o que este script sobe.
+node "$QA_LIB/porta-livre.cjs" "$DB_PORTA" \
+  || falhar "a porta $DB_PORTA está ocupada; não dá para provar que o PostgreSQL que responde é o do QA. O Claude não foi chamado."
+(
+  exec "$PG_BIN/postgres.exe" -D "$(nativo "$PG_DADOS")" -h "$DB_HOST" -p "$DB_PORTA"
+) > "$TMP_EXEC/postgres.log" 2>&1 &
+PG_PID=$!
+for i in $(seq 1 60); do
+  "$PG_BIN/pg_isready.exe" -h "$DB_HOST" -p "$DB_PORTA" -q && break
+  kill -0 "$PG_PID" 2>/dev/null || { tail -10 "$TMP_EXEC/postgres.log" >&2; falhar "o PostgreSQL do QA não subiu."; }
+  sleep 1
+done
+psql_qa() { PGPASSWORD="$DB_SENHA" "$PG_BIN/psql.exe" -h "$DB_HOST" -p "$DB_PORTA" -U "$DB_USUARIO" -d postgres -v ON_ERROR_STOP=1 -tA "$@"; }
+# Prova de que quem responde em 5433 é o cluster de .qa-postgres/dados.
+DIR_DADOS="$(psql_qa -c "SHOW data_directory" | tr -d '\r')" || falhar "não consegui consultar o PostgreSQL do QA."
+[ "$(printf '%s' "$DIR_DADOS" | tr '\\' '/' | tr 'A-Z' 'a-z')" = "$(cygpath -m "$PG_DADOS" | tr 'A-Z' 'a-z')" ] \
+  || falhar "o PostgreSQL em $DB_HOST:$DB_PORTA não é o cluster do QA. O Claude não foi chamado."
 recriar_banco() {
   local nome="$1"
   [ "$nome" = "$BANCO" ] || falhar "recusado: o script só apaga e cria o banco $BANCO."
+  [ "$DB_HOST" = "127.0.0.1" ] && [ "$DB_PORTA" = "5433" ] || falhar "recusado: host ou porta fora do QA."
   psql_qa -c "DROP DATABASE IF EXISTS ${BANCO} WITH (FORCE)" -c "CREATE DATABASE ${BANCO}" >/dev/null \
-    || falhar "não consegui recriar o banco $BANCO no container $CONTAINER."
+    || falhar "não consegui recriar o banco $BANCO."
 }
 recriar_banco "$BANCO"
-ok "banco $BANCO recriado no container $CONTAINER ($DB_HOST:$DB_PORTA)"
+ok "banco $BANCO recriado no PostgreSQL portátil do QA ($DB_HOST:$DB_PORTA, cluster .qa-postgres/dados)"
 
 # --- 5. Código testado: worktree destacada no commit --------------------------
 mkdir -p "$RAIZ/.qa-worktrees"
@@ -253,7 +274,7 @@ info "subindo a API em $API_URL..."
   exec env \
     ASPNETCORE_ENVIRONMENT=Development \
     ASPNETCORE_URLS="$API_URL" \
-    ConnectionStrings__DefaultConnection="Host=${DB_HOST};Port=${DB_PORTA};Database=${BANCO};Username=provaon;Password=${DB_SENHA};Application Name=provaon-qa-${RUN_ID}" \
+    ConnectionStrings__DefaultConnection="Host=${DB_HOST};Port=${DB_PORTA};Database=${BANCO};Username=${DB_USUARIO};Password=${DB_SENHA};Application Name=provaon-qa-${RUN_ID}" \
     AllowedOrigins__0="$WEB_URL" \
     Jwt__Key="$JWT_KEY" \
     Seed__AdminEmail="$ADMIN_EMAIL" \
@@ -273,7 +294,7 @@ esperar() {
   local url="$1" nome="$2" pid="$3" i
   for i in $(seq 1 120); do
     kill -0 "$pid" 2>/dev/null || falhar "$nome parou ao subir (veja $PASTA_REL/servidores)."
-    curl -s -o /dev/null --max-time 2 "$url" && return 0
+    curl -s --max-time 2 "$url" > /dev/null && return 0
     sleep 1
   done
   falhar "$nome não respondeu em 120 s ($url)."

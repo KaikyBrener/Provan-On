@@ -35,8 +35,10 @@ if [ ! -x "$BASE/pgsql/bin/postgres.exe" ]; then
   echo "[qa] extraindo os binários..."
   rm -rf "$BASE/extracao"
   mkdir -p "$BASE/extracao"
-  unzip -q "$BASE/download/$ZIP" -d "$BASE/extracao" \
-    -x 'pgsql/pgAdmin 4/*' 'pgsql/doc/*' 'pgsql/symbols/*' 'pgsql/include/*' 'pgsql/StackBuilder/*'
+  unzip -q "$BASE/download/$ZIP" -d "$BASE/extracao"
+  # Só o servidor e o psql: sem pgAdmin, StackBuilder, documentação, símbolos e cabeçalhos.
+  rm -rf "$BASE/extracao/pgsql/pgAdmin 4" "$BASE/extracao/pgsql/StackBuilder" "$BASE/extracao/pgsql/doc" \
+    "$BASE/extracao/pgsql/symbols" "$BASE/extracao/pgsql/include"
   mv "$BASE/extracao/pgsql" "$BASE/pgsql"
   rmdir "$BASE/extracao"
 fi

@@ -44,6 +44,8 @@ negadas.push(`Edit(${regra(e.worktree)}/**)`);
 negadas.push("Edit(~/.claude/**)", "Edit(~/.claude.json)");
 negadas.push("Read(//**/.env)", "Read(//**/.env.*)", "Read(~/.claude/**)", "Read(~/.claude.json)");
 negadas.push(`Read(${regra(e.segredos)})`);
+// Senha e dados do PostgreSQL portátil do QA.
+negadas.push(`Read(${regra(path.join(e.raiz, ".qa-postgres"))}/**)`);
 negadas.push("Bash", "PowerShell", "WebFetch", "WebSearch", "NotebookEdit");
 
 const settings = {
