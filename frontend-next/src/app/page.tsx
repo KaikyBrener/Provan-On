@@ -60,3 +60,5 @@ export default function Home() {
     </div>
   );
 }
+
+// Teste do hook pre-push do QA (branch de teste, será apagada).
